@@ -117,7 +117,7 @@ export async function signInCustomer(email: string, password: string) {
  */
 export type RegisterResult =
   | { ok: true }
-  | { ok: false; reason: "confirm"; token: string; email: string }
+  | { ok: false; reason: "confirm"; customerId: string; email: string }
   | { ok: false; reason: "failed" };
 
 export async function registerCustomer(
@@ -134,8 +134,9 @@ export async function registerCustomer(
   });
 
   if (existing) {
-    const token = await issueResetToken(existing.id);
-    return { ok: false, reason: "confirm", token, email: existing.email };
+    // No link is issued here. Issuing retires the previous link, so the
+    // caller checks its per-address cap first and only then issues one.
+    return { ok: false, reason: "confirm", customerId: existing.id, email: existing.email };
   }
 
   const passwordHash = await hashPassword(password);
@@ -165,7 +166,7 @@ const RESET_WINDOW_MINUTES = 60;
  * unused one, so only the most recent email works. Shared by the reset flow
  * and by registration on an address that is already on file.
  */
-async function issueResetToken(customerId: string): Promise<string> {
+export async function issueResetToken(customerId: string): Promise<string> {
   const db = await getDb();
 
   await db

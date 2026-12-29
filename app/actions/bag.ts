@@ -73,6 +73,8 @@ export async function addToBag(
           eq(hold.cartId, cartId),
           ne(hold.pieceId, target.id),
           isNull(hold.releasedAt),
+          // Pieces already ordered are no longer in the bag.
+          isNull(hold.orderId),
           sql`${hold.expiresAt} > now()`,
         ),
       );

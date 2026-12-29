@@ -121,6 +121,7 @@ export async function createOrderFromCart(
             eq(hold.pieceId, p.id),
             eq(hold.cartId, cartRow.id),
             isNull(hold.releasedAt),
+            isNull(hold.orderId),
             sql`${hold.expiresAt} > now()`,
           ),
         );
@@ -210,7 +211,17 @@ export async function createOrderFromCart(
           ? { expiresAt: new Date(Date.now() + WIRE_RESERVATION_DAYS * 86_400_000) }
           : {}),
       })
-      .where(and(eq(hold.cartId, cartRow.id), isNull(hold.releasedAt)));
+      // Only holds not already bound. The cart row outlives a checkout, and a
+      // wire order keeps its hold on it for fourteen days; without this a
+      // second order from the same browser took over the first order's
+      // reservation.
+      .where(
+        and(
+          eq(hold.cartId, cartRow.id),
+          isNull(hold.releasedAt),
+          isNull(hold.orderId),
+        ),
+      );
 
     await tx.insert(orderEvent).values({
       orderId: orderRow.id,
@@ -254,10 +265,14 @@ export async function markOrderPaid(
   if (!existing) return { changed: false };
   if (existing.status !== "enquiry") return { changed: false }; // already handled
 
-  await db
+  // Guarded on the status just read: if the order was cancelled in between,
+  // nothing changes here and its released pieces are not marked paid for.
+  const moved = await db
     .update(order)
     .set({ status: "paid", paymentRef: ref })
-    .where(eq(order.id, orderId));
+    .where(and(eq(order.id, orderId), eq(order.status, "enquiry")))
+    .returning({ id: order.id });
+  if (moved.length === 0) return { changed: false };
 
   // Holds were bound to this order at creation, so there is no guessing about
   // whose reservation we are closing.

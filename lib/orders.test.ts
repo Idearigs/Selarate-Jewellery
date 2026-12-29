@@ -157,6 +157,39 @@ describe("createOrderFromCart", () => {
     expect(row?.orderId).toBe(result.ok ? result.orderId : null);
   });
 
+  it("leaves an earlier order's reservation alone when the same bag orders again", async () => {
+    await addUniqueToBag();
+    const first = await orders.createOrderFromCart(CART_TOKEN, details);
+    if (!first.ok) throw new Error("setup failed");
+
+    // The bag is emptied after checkout; the cart row and its hold remain.
+    await db.delete(cartItem);
+    await db.insert(cartItem).values({
+      cartId,
+      pieceId: madeToOrderId,
+      unitPriceCents: 2_000_00,
+    });
+    const second = await orders.createOrderFromCart(CART_TOKEN, details);
+    expect(second.ok).toBe(true);
+
+    const row = await db.query.hold.findFirst();
+    expect(row?.orderId).toBe(first.orderId);
+  });
+
+  it("does not let the bag re-add a piece it has already ordered", async () => {
+    await addUniqueToBag();
+    const first = await orders.createOrderFromCart(CART_TOKEN, details);
+    if (!first.ok) throw new Error("setup failed");
+
+    const again = await holds.acquireHold(uniqueId, cartId);
+    expect(again.ok).toBe(false);
+
+    // The fourteen-day wire reservation was not cut back to the browsing window.
+    const row = await db.query.hold.findFirst();
+    const daysOut = (row!.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(daysOut).toBeGreaterThan(13);
+  });
+
   it("extends the reservation for a wire order — a transfer takes days", async () => {
     await addUniqueToBag();
     await orders.createOrderFromCart(CART_TOKEN, { ...details, provider: "wire" });
@@ -229,6 +262,17 @@ describe("markOrderPaid", () => {
 
     const events = await db.query.orderEvent.findMany();
     expect(events.filter((e) => e.type === "paid")).toHaveLength(1);
+  });
+
+  it("does not mark a cancelled order paid", async () => {
+    await addUniqueToBag();
+    const created = await orders.createOrderFromCart(CART_TOKEN, details);
+    if (!created.ok) throw new Error("setup failed");
+    await db.update(order).set({ status: "cancelled" });
+
+    const result = await orders.markOrderPaid(created.orderId, "ref_late");
+    expect(result.changed).toBe(false);
+    expect((await db.query.order.findFirst())?.status).toBe("cancelled");
   });
 
   it("ignores an unknown order id rather than throwing", async () => {

@@ -76,7 +76,12 @@ export async function acquireHold(
     }
 
     const [existing] = await tx
-      .select({ id: hold.id, cartId: hold.cartId, expiresAt: hold.expiresAt })
+      .select({
+        id: hold.id,
+        cartId: hold.cartId,
+        expiresAt: hold.expiresAt,
+        orderId: hold.orderId,
+      })
       .from(hold)
       .where(and(eq(hold.pieceId, pieceId), isNull(hold.releasedAt)));
 
@@ -86,6 +91,13 @@ export async function acquireHold(
       const stillLive = existing.expiresAt.getTime() > Date.now();
 
       if (stillLive && existing.cartId !== cartId) {
+        return { ok: false, reason: "held-by-other" } as const;
+      }
+
+      // Reserved for an order already placed, even by this same bag. It must
+      // not be refreshed: that would cut a fourteen-day wire reservation back
+      // to the browsing window.
+      if (stillLive && existing.orderId) {
         return { ok: false, reason: "held-by-other" } as const;
       }
 

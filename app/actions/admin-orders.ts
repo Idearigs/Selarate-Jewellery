@@ -51,12 +51,16 @@ export async function advanceOrder(
     };
   }
 
-  await db
+  const moved = await db
     .update(order)
     .set({ status: status as never })
     // Guarded on the status just read, so two people pressing different
     // buttons at once cannot both win.
-    .where(and(eq(order.id, orderId), eq(order.status, current.status)));
+    .where(and(eq(order.id, orderId), eq(order.status, current.status)))
+    .returning({ id: order.id });
+  if (moved.length === 0) {
+    return { error: "This order was just changed by someone else. Reload and try again." };
+  }
 
   if (status === "cancelled") {
     // Give the pieces back. Cancelling used to change the label only: the
@@ -99,6 +103,17 @@ export async function confirmWirePayment(
   const user = await requirePermission("financials");
   const db = await getDb();
 
+  const current = await db.query.order.findFirst({
+    where: (t, { eq: e }) => e(t.id, orderId),
+    columns: { status: true },
+  });
+  if (!current) return { error: "That order no longer exists." };
+  if (current.status === "cancelled") {
+    return { error: "This order was cancelled and its pieces released." };
+  }
+  // Already confirmed — a double click or a stale tab. Nothing to do.
+  if (current.status !== "enquiry") return {};
+
   // Every one-of-a-kind piece on the order must still be reserved for it. A
   // wire reservation lapses after fourteen days, after which the piece goes
   // back on sale; confirming a lapsed order used to mark it paid anyway, and
@@ -138,9 +153,10 @@ export async function confirmWirePayment(
 
   const result = await markOrderPaid(orderId, `wire:confirmed:${Date.now()}`);
 
-  if (result.changed) {
-    await logEvent(orderId, "paid", "Wire transfer confirmed by studio", user.email);
+  if (!result.changed) {
+    return { error: "This order was just changed by someone else. Reload and check it." };
   }
+  await logEvent(orderId, "paid", "Wire transfer confirmed by studio", user.email);
 
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");

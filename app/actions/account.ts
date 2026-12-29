@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  issueResetToken,
   registerCustomer,
   requestPasswordReset,
   resetPassword,
@@ -90,7 +91,10 @@ export async function registerAction(
       limit: 3,
       windowMs: 60 * 60 * 1000,
     });
-    if (cap.ok) await sendPasswordReset(result.email, result.token);
+    if (cap.ok) {
+      const token = await issueResetToken(result.customerId);
+      await sendPasswordReset(result.email, token);
+    }
 
     return {
       notice:

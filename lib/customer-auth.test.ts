@@ -91,12 +91,20 @@ describe("registerCustomer", () => {
     expect((await auth.signInCustomer(EMAIL, PASSWORD)).ok).toBe(true);
   });
 
+  it("leaves an earlier reset link working when someone registers on the address", async () => {
+    const issued = await auth.requestPasswordReset(EMAIL);
+    await auth.registerCustomer(EMAIL, "Someone Else", "another-passphrase");
+
+    expect((await auth.resetPassword(issued!.token, "a-new-passphrase")).ok).toBe(true);
+  });
+
   it("lets the real owner of a guest record finish through the emailed link", async () => {
     await db.insert(customer).values({ email: "guest@example.com" });
     const result = await auth.registerCustomer("guest@example.com", "G", "ignored-passphrase");
     if (result.ok || result.reason !== "confirm") throw new Error("expected confirm");
 
-    expect((await auth.resetPassword(result.token, "chosen-passphrase")).ok).toBe(true);
+    const token = await auth.issueResetToken(result.customerId);
+    expect((await auth.resetPassword(token, "chosen-passphrase")).ok).toBe(true);
     expect((await auth.signInCustomer("guest@example.com", "chosen-passphrase")).ok).toBe(true);
   });
 
