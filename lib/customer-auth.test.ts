@@ -56,6 +56,57 @@ beforeEach(async () => {
   customerId = row!.id;
 });
 
+describe("registerCustomer", () => {
+  // The takeover this guards against: guest checkout leaves a customer row
+  // with no password, and registering on that address used to set one.
+  it("never sets a password on a guest record", async () => {
+    await db.insert(customer).values({ email: "guest@example.com" });
+
+    const result = await auth.registerCustomer(
+      "guest@example.com",
+      "An Attacker",
+      "attacker-passphrase",
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ reason: "confirm", email: "guest@example.com" });
+
+    const [row] = await db
+      .select()
+      .from(customer)
+      .where(eq(customer.email, "guest@example.com"));
+    expect(row?.passwordHash).toBeNull();
+    expect(row?.name).toBeNull();
+    expect(await db.select().from(customerSession)).toHaveLength(0);
+    expect(
+      (await auth.signInCustomer("guest@example.com", "attacker-passphrase")).ok,
+    ).toBe(false);
+  });
+
+  it("does not overwrite the password of an existing account", async () => {
+    const result = await auth.registerCustomer(EMAIL, "Someone Else", "another-passphrase");
+
+    expect(result.ok).toBe(false);
+    expect((await auth.signInCustomer(EMAIL, "another-passphrase")).ok).toBe(false);
+    expect((await auth.signInCustomer(EMAIL, PASSWORD)).ok).toBe(true);
+  });
+
+  it("lets the real owner of a guest record finish through the emailed link", async () => {
+    await db.insert(customer).values({ email: "guest@example.com" });
+    const result = await auth.registerCustomer("guest@example.com", "G", "ignored-passphrase");
+    if (result.ok || result.reason !== "confirm") throw new Error("expected confirm");
+
+    expect((await auth.resetPassword(result.token, "chosen-passphrase")).ok).toBe(true);
+    expect((await auth.signInCustomer("guest@example.com", "chosen-passphrase")).ok).toBe(true);
+  });
+
+  it("creates an account for an address that has never been seen", async () => {
+    const result = await auth.registerCustomer("New@Example.com", "New Buyer", "fresh-passphrase");
+    expect(result.ok).toBe(true);
+    expect((await auth.signInCustomer("new@example.com", "fresh-passphrase")).ok).toBe(true);
+  });
+});
+
 describe("requestPasswordReset", () => {
   it("issues a token for a real account", async () => {
     const issued = await auth.requestPasswordReset(EMAIL);

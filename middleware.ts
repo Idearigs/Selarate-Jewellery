@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PREVIEW_COOKIE } from "@/lib/preview";
+import { PREVIEW_COOKIE, previewCookieValue } from "@/lib/preview";
 /**
  * Two jobs, both scoped to /admin.
  *
@@ -42,7 +42,11 @@ function adminCsp(nonce: string) {
     // Styles still need inline: Next inlines critical CSS and next/font emits
     // a style element. A style injection is far less dangerous than a script.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // Uploaded photographs, when they are served from a host other than this
+    // one. Same reasoning as the storefront policy in next.config.ts.
+    `img-src 'self' data: blob:${
+      process.env.S3_PUBLIC_URL ? ` ${new URL(process.env.S3_PUBLIC_URL).origin}` : ""
+    }`,
     "font-src 'self'",
     "connect-src 'self'",
     // Same reasoning as the storefront policy in next.config.ts.
@@ -72,7 +76,7 @@ const PREVIEW_EXEMPT = [
 ];
 
 /** The holding page, or null to let the request through untouched. */
-function previewGate(request: NextRequest): NextResponse | null {
+async function previewGate(request: NextRequest): Promise<NextResponse | null> {
   if (process.env.PREVIEW_MODE !== "1") return null;
 
   const { pathname } = request.nextUrl;
@@ -82,7 +86,10 @@ function previewGate(request: NextRequest): NextResponse | null {
   );
   if (exempt) return null;
 
-  if (request.cookies.has(PREVIEW_COOKIE)) return null;
+  // The cookie's VALUE is checked, not just its presence — see lib/preview.ts.
+  if (request.cookies.get(PREVIEW_COOKIE)?.value === (await previewCookieValue())) {
+    return null;
+  }
 
   /**
    * Rewrite, not redirect: the visitor keeps the URL they typed, so the
@@ -99,10 +106,10 @@ function previewGate(request: NextRequest): NextResponse | null {
   return response;
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const held = previewGate(request);
+  const held = await previewGate(request);
   if (held) return held;
 
   // Everything below is the admin's business only. The matcher spans the whole

@@ -8,6 +8,7 @@ import {
   order,
   orderEvent,
   orderItem,
+  orderNote,
   piece,
 } from "@/lib/db/schema";
 import { convertHoldToSale } from "@/lib/holds";
@@ -35,15 +36,26 @@ function lookupToken() {
 }
 
 /**
- * Human-facing order number. Sequential within a year so the studio can say
- * "order 1042" on the phone, which a UUID makes impossible.
+ * Order numbers are sequential and human-readable: ORD-1001, ORD-1002…
+ *
+ * Derived from the highest number already issued, under a transaction-scoped
+ * advisory lock. It used to be `count(*) + 1` read outside any transaction, so
+ * two buyers checking out in the same instant were handed the same number and
+ * the second insert failed on the unique index. The lock serialises just this
+ * step and releases itself when the surrounding transaction ends.
  */
-async function nextOrderNumber(): Promise<string> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
+const ORDER_NUMBER_LOCK = 7_316_402_118;
+
+type Tx = Parameters<Parameters<Awaited<ReturnType<typeof getDb>>["transaction"]>[0]>[0];
+
+async function nextOrderNumber(tx: Tx): Promise<string> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${ORDER_NUMBER_LOCK})`);
+  const [row] = await tx
+    .select({
+      highest: sql<number>`coalesce(max(substring(${order.number} from 5)::int), 1000)`,
+    })
     .from(order);
-  return `ORD-${1000 + (row?.count ?? 0) + 1}`;
+  return `ORD-${(row?.highest ?? 1000) + 1}`;
 }
 
 export interface CheckoutDetails {
@@ -78,121 +90,148 @@ export async function createOrderFromCart(
   });
   if (!cartRow) return { ok: false, reason: "empty-bag" };
 
-  const lines = await db
-    .select({ item: cartItem, piece })
-    .from(cartItem)
-    .innerJoin(piece, eq(piece.id, cartItem.pieceId))
-    .where(eq(cartItem.cartId, cartRow.id));
+  // One transaction for the whole order. These were separate statements, so a
+  // failure part-way (a dropped connection, a constraint) left an order row
+  // with no items, or items with no hold bound to them. Either everything
+  // below is written or none of it is.
+  // Lowercased so one person is one customer. Checkout used to store the
+  // address as typed while registration lowercased it, so "Jane@…" and
+  // "jane@…" became two records and an account could not see its own orders.
+  const email = details.email.trim().toLowerCase();
 
-  if (lines.length === 0) return { ok: false, reason: "empty-bag" };
+  return db.transaction(async (tx): Promise<CreateOrderResult> => {
+    const lines = await tx
+      .select({ item: cartItem, piece })
+      .from(cartItem)
+      .innerJoin(piece, eq(piece.id, cartItem.pieceId))
+      .where(eq(cartItem.cartId, cartRow.id));
 
-  // Every unique piece in the bag must still be held by THIS cart.
-  for (const { piece: p } of lines) {
-    if (p.availability !== "unique") continue;
-    if (p.soldAt) return { ok: false, reason: "hold-lost" };
+    if (lines.length === 0) return { ok: false, reason: "empty-bag" };
 
-    const [live] = await db
-      .select({ id: hold.id })
-      .from(hold)
-      .where(
-        and(
-          eq(hold.pieceId, p.id),
-          eq(hold.cartId, cartRow.id),
-          isNull(hold.releasedAt),
-          sql`${hold.expiresAt} > now()`,
-        ),
-      );
-    if (!live) return { ok: false, reason: "hold-lost" };
-  }
+    // Every unique piece in the bag must still be held by THIS cart.
+    for (const { piece: p } of lines) {
+      if (p.availability !== "unique") continue;
+      if (p.soldAt) return { ok: false, reason: "hold-lost" };
 
-  const config = await db.query.settings.findFirst({
-    where: (t, { eq: e }) => e(t.id, 1),
-    columns: { taxRateBps: true },
-  });
+      const [live] = await tx
+        .select({ id: hold.id })
+        .from(hold)
+        .where(
+          and(
+            eq(hold.pieceId, p.id),
+            eq(hold.cartId, cartRow.id),
+            isNull(hold.releasedAt),
+            sql`${hold.expiresAt} > now()`,
+          ),
+        );
+      if (!live) return { ok: false, reason: "hold-lost" };
+    }
 
-  const subtotalCents = lines.reduce((s, l) => s + l.item.unitPriceCents, 0);
-  const taxCents = Math.round(
-    (subtotalCents * (config?.taxRateBps ?? 750)) / 10_000,
-  );
-  const shippingCents = 0; // insured shipping is included
-  const totalCents = subtotalCents + shippingCents + taxCents;
+    const config = await tx.query.settings.findFirst({
+      where: (t, { eq: e }) => e(t.id, 1),
+      columns: { taxRateBps: true },
+    });
 
-  // Upsert the customer so the admin's Customers view and lifetime value work
-  // even for buyers who never create an account.
-  const [customerRow] = await db
-    .insert(customer)
-    .values({ email: details.email, name: details.name, lastSeenAt: new Date() })
-    .onConflictDoUpdate({
-      target: customer.email,
-      set: { name: details.name, lastSeenAt: new Date() },
-    })
-    .returning({ id: customer.id });
+    const subtotalCents = lines.reduce((s, l) => s + l.item.unitPriceCents, 0);
+    const taxCents = Math.round(
+      (subtotalCents * (config?.taxRateBps ?? 750)) / 10_000,
+    );
+    const shippingCents = 0; // insured shipping is included
+    const totalCents = subtotalCents + shippingCents + taxCents;
 
-  const token = lookupToken();
-  const number = await nextOrderNumber();
+    // Upsert the customer so the admin's Customers view and lifetime value work
+    // even for buyers who never create an account.
+    const [customerRow] = await tx
+      .insert(customer)
+      .values({ email, name: details.name, lastSeenAt: new Date() })
+      .onConflictDoUpdate({
+        target: customer.email,
+        // Keep a name that is already on file. Anyone can type any address
+        // at checkout, and that must not rename someone else's account.
+        set: {
+          name: sql`coalesce(${customer.name}, ${details.name})`,
+          lastSeenAt: new Date(),
+        },
+      })
+      .returning({ id: customer.id });
 
-  const [orderRow] = await db
-    .insert(order)
-    .values({
-      number,
-      customerId: customerRow?.id ?? null,
-      // Card orders open as `enquiry` and are promoted to `paid` by the
-      // webhook. Wire orders stay `enquiry` until the studio confirms funds.
-      status: "enquiry",
-      subtotalCents,
-      shippingCents,
-      taxCents,
-      totalCents,
-      paymentProvider: details.provider,
-      lookupToken: token,
-      shippingAddress: details.shippingAddress,
-    })
-    .returning({ id: order.id });
+    const token = lookupToken();
+    const number = await nextOrderNumber(tx);
 
-  if (!orderRow) return { ok: false, reason: "empty-bag" };
+    const [orderRow] = await tx
+      .insert(order)
+      .values({
+        number,
+        customerId: customerRow?.id ?? null,
+        // Card orders open as `enquiry` and are promoted to `paid` by the
+        // webhook. Wire orders stay `enquiry` until the studio confirms funds.
+        status: "enquiry",
+        subtotalCents,
+        shippingCents,
+        taxCents,
+        totalCents,
+        paymentProvider: details.provider,
+        lookupToken: token,
+        shippingAddress: details.shippingAddress,
+      })
+      .returning({ id: order.id });
 
-  await db.insert(orderItem).values(
-    lines.map(({ item, piece: p }) => ({
+    if (!orderRow) return { ok: false, reason: "empty-bag" };
+
+    await tx.insert(orderItem).values(
+      lines.map(({ item, piece: p }) => ({
+        orderId: orderRow.id,
+        pieceId: p.id,
+        // Snapshotted so order history survives later edits to the piece.
+        name: p.name,
+        reference: p.reference,
+        materialLine: p.materialLine,
+        size: item.size,
+        engraving: item.engraving,
+        giftWrap: item.giftWrap,
+        unitPriceCents: item.unitPriceCents,
+      })),
+    );
+
+    // Bind this cart's live holds to the order NOW, while we still know which
+    // cart they belong to. The webhook arrives without that context, and matching
+    // holds by piece alone could close a different visitor's reservation.
+    //
+    // A wire order also EXTENDS the reservation. A bank transfer takes days, and
+    // the 60-minute browsing hold would lapse long before the funds land — which
+    // would quietly contradict what the order page promises the buyer. Card
+    // orders keep the short window on purpose: an abandoned card checkout should
+    // release the piece back to the catalogue quickly.
+    await tx
+      .update(hold)
+      .set({
+        orderId: orderRow.id,
+        ...(details.provider === "wire"
+          ? { expiresAt: new Date(Date.now() + WIRE_RESERVATION_DAYS * 86_400_000) }
+          : {}),
+      })
+      .where(and(eq(hold.cartId, cartRow.id), isNull(hold.releasedAt)));
+
+    await tx.insert(orderEvent).values({
       orderId: orderRow.id,
-      pieceId: p.id,
-      // Snapshotted so order history survives later edits to the piece.
-      name: p.name,
-      reference: p.reference,
-      materialLine: p.materialLine,
-      size: item.size,
-      engraving: item.engraving,
-      giftWrap: item.giftWrap,
-      unitPriceCents: item.unitPriceCents,
-    })),
-  );
+      type: "placed",
+      body: `Order placed — ${formatPrice(totalCents)} via ${details.provider}`,
+      actor: details.email,
+    });
 
-  // Bind this cart's live holds to the order NOW, while we still know which
-  // cart they belong to. The webhook arrives without that context, and matching
-  // holds by piece alone could close a different visitor's reservation.
-  //
-  // A wire order also EXTENDS the reservation. A bank transfer takes days, and
-  // the 60-minute browsing hold would lapse long before the funds land — which
-  // would quietly contradict what the order page promises the buyer. Card
-  // orders keep the short window on purpose: an abandoned card checkout should
-  // release the piece back to the catalogue quickly.
-  await db
-    .update(hold)
-    .set({
-      orderId: orderRow.id,
-      ...(details.provider === "wire"
-        ? { expiresAt: new Date(Date.now() + WIRE_RESERVATION_DAYS * 86_400_000) }
-        : {}),
-    })
-    .where(and(eq(hold.cartId, cartRow.id), isNull(hold.releasedAt)));
+    // The buyer's own note (engraving, gift wrap, a deadline). Stored with the
+    // studio's order notes so it appears where the order is worked on, and
+    // attributed to the buyer so it is never mistaken for a studio remark.
+    if (details.note) {
+      await tx.insert(orderNote).values({
+        orderId: orderRow.id,
+        body: `From the buyer: ${details.note}`,
+        author: details.email,
+      });
+    }
 
-  await db.insert(orderEvent).values({
-    orderId: orderRow.id,
-    type: "placed",
-    body: `Order placed — ${formatPrice(totalCents)} via ${details.provider}`,
-    actor: details.email,
+    return { ok: true, orderId: orderRow.id, number, lookupToken: token };
   });
-
-  return { ok: true, orderId: orderRow.id, number, lookupToken: token };
 }
 
 /**

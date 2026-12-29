@@ -39,6 +39,14 @@ const nextConfig: NextConfig = {
      * production. Moving to a nonce-based policy needs middleware-generated
      * nonces threaded through, and is the obvious next hardening step.
      */
+    // Uploaded photographs are served from S3_PUBLIC_URL. In the shipped
+    // Docker setup that is this same origin (Caddy's /media route) and 'self'
+    // already covers it; when it is a separate host, it has to be named or
+    // every product photograph is blocked.
+    const mediaOrigin = process.env.S3_PUBLIC_URL
+      ? ` ${new URL(process.env.S3_PUBLIC_URL).origin}`
+      : "";
+
     const csp = [
       "default-src 'self'",
       "base-uri 'self'",
@@ -54,7 +62,7 @@ const nextConfig: NextConfig = {
       "style-src 'self' 'unsafe-inline'",
       // Photography comes from our own origin via next/image; data: covers the
       // hatched placeholders and blur payloads.
-      "img-src 'self' data: blob:",
+      `img-src 'self' data: blob:${mediaOrigin}`,
       "font-src 'self'",
       "connect-src 'self'",
       /*

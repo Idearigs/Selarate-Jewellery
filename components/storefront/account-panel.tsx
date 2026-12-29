@@ -46,7 +46,7 @@ export function AccountPanel() {
   const tab = (active: boolean) =>
     cn(
       "-mb-px border-b px-8 pb-3.5 text-[13px] uppercase tracking-[0.18em]",
-      active ? "border-ink text-ink" : "border-transparent text-ink/55 hover:text-ink",
+      active ? "border-ink text-ink" : "border-transparent text-ink/68 hover:text-ink",
     );
 
   return (
@@ -124,6 +124,11 @@ export function AccountPanel() {
         {state.error && (
           <p role="alert" className="text-[13px] text-error">
             {state.error}
+          </p>
+        )}
+        {state.notice && (
+          <p role="status" className="border-l border-ink/30 pl-4 text-[13px] leading-[1.7] text-ink/72">
+            {state.notice}
           </p>
         )}
 

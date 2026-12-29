@@ -7,7 +7,7 @@ import {
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { useSecureCookies } from "@/lib/cookie-security";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { session, user } from "@/lib/db/schema";
 import { can, type Permission, type Role } from "@/lib/permissions";
@@ -151,6 +151,49 @@ export async function signIn(email: string, password: string) {
 
   await createSession(row.id);
   return { ok: true as const };
+}
+
+/**
+ * Change a staff member's own password.
+ *
+ * Requires the current password even though the caller is signed in: an
+ * unattended laptop with the admin open must not be enough to lock the owner
+ * out of their own back office. Every other session for the account is ended,
+ * so a password changed because a device went missing actually removes that
+ * device; the session making the change is kept.
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  nextPassword: string,
+): Promise<{ ok: true } | { ok: false; reason: "wrong-password" }> {
+  const db = await getDb();
+
+  const row = await db.query.user.findFirst({
+    where: (t, { eq: e }) => e(t.id, userId),
+    columns: { passwordHash: true },
+  });
+
+  if (!row?.passwordHash || !(await verifyPassword(currentPassword, row.passwordHash))) {
+    return { ok: false, reason: "wrong-password" };
+  }
+
+  await db
+    .update(user)
+    .set({ passwordHash: await hashPassword(nextPassword) })
+    .where(eq(user.id, userId));
+
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
+  await db
+    .delete(session)
+    .where(
+      token
+        ? and(eq(session.userId, userId), ne(session.tokenHash, hashToken(token)))
+        : eq(session.userId, userId),
+    );
+
+  return { ok: true };
 }
 
 /**

@@ -91,19 +91,32 @@ export async function savePiece(
   let pieceId = id;
   let previousSlug: string | null = null;
 
-  if (id) {
-    const before = await db.query.piece.findFirst({
-      where: (t, { eq: e }) => e(t.id, id),
-      columns: { slug: true },
-    });
-    previousSlug = before?.slug ?? null;
-    await db.update(piece).set(row).where(eq(piece.id, id));
-  } else {
-    const [created] = await db
-      .insert(piece)
-      .values({ ...row, publishedAt: new Date() })
-      .returning({ id: piece.id });
-    pieceId = created?.id;
+  try {
+    if (id) {
+      const before = await db.query.piece.findFirst({
+        where: (t, { eq: e }) => e(t.id, id),
+        columns: { slug: true },
+      });
+      previousSlug = before?.slug ?? null;
+      await db.update(piece).set(row).where(eq(piece.id, id));
+    } else {
+      const [created] = await db
+        .insert(piece)
+        .values({ ...row, publishedAt: new Date() })
+        .returning({ id: piece.id });
+      pieceId = created?.id;
+    }
+  } catch (error) {
+    // Slug and reference are both unique. A clash used to surface as the
+    // generic error screen, losing everything typed into the form.
+    const cause = (error as { cause?: unknown }).cause ?? error;
+    const detail = `${(cause as { constraint_name?: string }).constraint_name ?? ""} ${String((cause as Error).message ?? "")}`;
+    if ((cause as { code?: string }).code === "23505") {
+      return detail.includes("reference")
+        ? { errors: { reference: "Another piece already uses this reference." } }
+        : { errors: { slug: "Another piece already uses this web address." } };
+    }
+    throw error;
   }
 
   if (!pieceId) return { errors: { form: "Could not save this piece." } };
@@ -119,8 +132,13 @@ export async function savePiece(
 
   // The storefront caches these pages; a save must be visible immediately.
   revalidateTag(`piece:${values.slug}`);
+  // The product page is statically generated and carries no cache tag, so the
+  // tag above refreshed nothing: an edited price or story stayed stale on the
+  // live page for up to an hour. Refresh the page itself.
+  revalidatePath(`/piece/${values.slug}`);
   if (previousSlug && previousSlug !== values.slug) {
     revalidateTag(`piece:${previousSlug}`);
+    revalidatePath(`/piece/${previousSlug}`);
   }
   revalidatePath("/collection");
   revalidatePath("/");
@@ -146,8 +164,12 @@ export async function archivePiece(id: string) {
     .set({ availability: "archived", updatedAt: new Date() })
     .where(eq(piece.id, id));
 
-  if (row) revalidateTag(`piece:${row.slug}`);
+  if (row) {
+    revalidateTag(`piece:${row.slug}`);
+    revalidatePath(`/piece/${row.slug}`);
+  }
   revalidatePath("/collection");
+  revalidatePath("/");
   revalidatePath("/admin/pieces");
   redirect("/admin/pieces");
 }

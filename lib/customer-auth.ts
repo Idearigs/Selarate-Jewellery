@@ -104,39 +104,54 @@ export async function signInCustomer(email: string, password: string) {
 }
 
 /**
- * Register. A customer row may already exist from a guest purchase — in that
- * case we attach a password rather than refusing, so someone who bought as a
- * guest can claim their own history.
+ * Register a new customer.
+ *
+ * An email that is already on file is NEVER given a password here. Guest
+ * checkout creates a customer row for whatever address the buyer typed, with no
+ * password, and this function used to attach one to that row for anyone who
+ * asked — so knowing a buyer's email was enough to sign in as them and read
+ * their orders and shipping address. Now an existing row, guest or registered,
+ * only gets a single-use link sent to the address itself, and the password
+ * typed into the form is discarded. Proving control of the inbox is the only
+ * way onto a record that already exists.
  */
+export type RegisterResult =
+  | { ok: true }
+  | { ok: false; reason: "confirm"; token: string; email: string }
+  | { ok: false; reason: "failed" };
+
 export async function registerCustomer(
   email: string,
   name: string,
   password: string,
-) {
+): Promise<RegisterResult> {
   const db = await getDb();
   const normalised = email.trim().toLowerCase();
 
   const existing = await db.query.customer.findFirst({
     where: (t, { eq: e }) => e(t.email, normalised),
+    columns: { id: true, email: true },
   });
 
-  if (existing?.passwordHash) return { ok: false as const, reason: "exists" };
+  if (existing) {
+    const token = await issueResetToken(existing.id);
+    return { ok: false, reason: "confirm", token, email: existing.email };
+  }
 
   const passwordHash = await hashPassword(password);
 
+  // DoNothing, not DoUpdate: if a row for this address appeared between the
+  // check above and this insert, it must not have its password overwritten.
   const [row] = await db
     .insert(customer)
     .values({ email: normalised, name, passwordHash, lastSeenAt: new Date() })
-    .onConflictDoUpdate({
-      target: customer.email,
-      set: { name, passwordHash, lastSeenAt: new Date() },
-    })
+    .onConflictDoNothing({ target: customer.email })
     .returning({ id: customer.id });
 
-  if (!row) return { ok: false as const, reason: "failed" };
+  if (!row) return { ok: false, reason: "failed" };
 
   await startSession(row.id);
-  return { ok: true as const };
+  return { ok: true };
 }
 
 /* --------------------------------------------------------------------------
@@ -144,6 +159,31 @@ export async function registerCustomer(
    -------------------------------------------------------------------------- */
 
 const RESET_WINDOW_MINUTES = 60;
+
+/**
+ * Issue a single-use set-password link for one customer and retire any earlier
+ * unused one, so only the most recent email works. Shared by the reset flow
+ * and by registration on an address that is already on file.
+ */
+async function issueResetToken(customerId: string): Promise<string> {
+  const db = await getDb();
+
+  await db
+    .update(passwordReset)
+    .set({ usedAt: new Date() })
+    .where(
+      and(eq(passwordReset.customerId, customerId), isNull(passwordReset.usedAt)),
+    );
+
+  const token = randomBytes(32).toString("base64url");
+  await db.insert(passwordReset).values({
+    tokenHash: hashToken(token),
+    customerId,
+    expiresAt: new Date(Date.now() + RESET_WINDOW_MINUTES * 60_000),
+  });
+
+  return token;
+}
 
 /**
  * Issue a reset token, if the address belongs to a real account.
@@ -166,19 +206,7 @@ export async function requestPasswordReset(
 
   // One live token at a time — an old link in an old inbox should stop working
   // the moment a new one is requested.
-  await db
-    .update(passwordReset)
-    .set({ usedAt: new Date() })
-    .where(
-      and(eq(passwordReset.customerId, row.id), isNull(passwordReset.usedAt)),
-    );
-
-  const token = randomBytes(32).toString("base64url");
-  await db.insert(passwordReset).values({
-    tokenHash: hashToken(token),
-    customerId: row.id,
-    expiresAt: new Date(Date.now() + RESET_WINDOW_MINUTES * 60_000),
-  });
+  const token = await issueResetToken(row.id);
 
   return { token, name: row.name, email: row.email };
 }

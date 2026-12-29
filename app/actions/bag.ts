@@ -1,11 +1,20 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { cartItem } from "@/lib/db/schema";
+import { cartItem, hold } from "@/lib/db/schema";
 import { getOrCreateCart } from "@/lib/cart";
 import { acquireHold, releaseHold } from "@/lib/holds";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/client-ip";
+
+/**
+ * How many one-of-a-kind pieces one bag may reserve at once. Each reservation
+ * takes a piece off sale for everyone else, and the catalogue is a handful of
+ * pieces, so a single visitor must not be able to hold all of it.
+ */
+const MAX_RESERVED_PER_BAG = 3;
 
 /**
  * Bag mutations. Each one is the only supported way to change bag state — the
@@ -14,7 +23,10 @@ import { acquireHold, releaseHold } from "@/lib/holds";
 
 export type AddToBagResult =
   | { ok: true; expiresAt: string | null }
-  | { ok: false; reason: "sold" | "held-by-other" | "unavailable" };
+  | {
+      ok: false;
+      reason: "sold" | "held-by-other" | "unavailable" | "bag-full" | "rate-limited";
+    };
 
 export async function addToBag(
   slug: string,
@@ -40,11 +52,34 @@ export async function addToBag(
     return { ok: false, reason: "sold" };
   }
 
+  const throttle = await rateLimit(`bag-add:${await getClientIp()}`, {
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!throttle.ok) return { ok: false, reason: "rate-limited" };
+
   const { id: cartId } = await getOrCreateCart();
 
   // One-of-a-kind pieces must win a hold before they can enter any bag.
   let expiresAt: string | null = null;
   if (target.availability === "unique") {
+    // Reservations this bag already holds on OTHER pieces. Re-adding a piece
+    // it already holds only refreshes that hold, so it is not counted.
+    const [others] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(hold)
+      .where(
+        and(
+          eq(hold.cartId, cartId),
+          ne(hold.pieceId, target.id),
+          isNull(hold.releasedAt),
+          sql`${hold.expiresAt} > now()`,
+        ),
+      );
+    if ((others?.n ?? 0) >= MAX_RESERVED_PER_BAG) {
+      return { ok: false, reason: "bag-full" };
+    }
+
     const held = await acquireHold(target.id, cartId);
     if (!held.ok) {
       return {

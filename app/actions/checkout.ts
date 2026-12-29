@@ -5,6 +5,8 @@ import { getCartToken } from "@/lib/cart";
 import { getProvider, isProviderId } from "@/lib/payments";
 import { clearCart, createOrderFromCart, getOrderByToken } from "@/lib/orders";
 import { sendStudioNotification, sendWireInstructions } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 /**
  * Checkout. Validates, writes the order, then hands off to the provider.
@@ -18,6 +20,9 @@ const schema = z.object({
   email: z.string().trim().email("Please check this email address"),
   address: z.string().trim().min(10, "Please give a full shipping address"),
   provider: z.string().refine(isProviderId, "Choose a payment method"),
+  // Optional. Trimmed and capped so a pasted essay cannot land in the studio's
+  // order view; an empty string is treated as no note.
+  note: z.string().trim().max(600).optional(),
 });
 
 export type CheckoutState = {
@@ -34,6 +39,7 @@ export async function submitCheckout(
     email: formData.get("email"),
     address: formData.get("address"),
     provider: formData.get("provider"),
+    note: formData.get("note") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -48,13 +54,29 @@ export async function submitCheckout(
   const cartToken = await getCartToken();
   if (!cartToken) return { errors: { form: "Your bag is empty." } };
 
-  const { name, email, address, provider: providerId } = parsed.data;
+  // A wire order reserves a one-of-a-kind piece for days without payment, so
+  // an unthrottled form is a way to empty the catalogue with a script. Checked
+  // after validation so a typo in the address does not use up an attempt.
+  const throttle = await rateLimit(`checkout:${await getClientIp()}`, {
+    limit: 6,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!throttle.ok) {
+    return {
+      errors: {
+        form: "Too many orders from this connection in a short time. Please wait a while, or message the studio.",
+      },
+    };
+  }
+
+  const { name, email, address, provider: providerId, note } = parsed.data;
 
   const result = await createOrderFromCart(cartToken, {
     name,
     email,
     shippingAddress: address,
     provider: providerId,
+    note: note || null,
   });
 
   if (!result.ok) {
@@ -119,8 +141,15 @@ export async function submitCheckout(
     // A wire order is complete from the buyer's side right now: the piece stays
     // reserved and the studio takes over. Card orders wait for the webhook.
     await clearCart(cartToken);
-    await sendWireInstructions(mailData);
-    await sendStudioNotification(mailData, "Wire reservation");
+    // The order is already saved and the bag cleared. If the mail server is
+    // down the buyer must still land on their order page — it carries the
+    // same instructions — rather than see an error for an order that exists.
+    try {
+      await sendWireInstructions(mailData);
+      await sendStudioNotification(mailData, "Wire reservation");
+    } catch (error) {
+      console.error(`[checkout] mail failed for ${order.number}`, error);
+    }
   }
 
   return { redirectUrl: handoff.redirectUrl };

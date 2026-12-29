@@ -143,14 +143,22 @@ export function Sidebar({
         </div>
         {/* A server action, not a POST route: server actions carry Next's
             built-in Origin check, so a cross-site form cannot sign staff out. */}
-        <form action={signOutAction}>
-          <button
-            type="submit"
+        <div className="flex items-center gap-5">
+          <Link
+            href="/admin/account"
             className="text-[11px] uppercase tracking-[0.14em] text-[#EDEAE3]/50 hover:text-[#EDEAE3]"
           >
-            Sign out
-          </button>
-        </form>
+            Password
+          </Link>
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              className="text-[11px] uppercase tracking-[0.14em] text-[#EDEAE3]/50 hover:text-[#EDEAE3]"
+            >
+              Sign out
+            </button>
+          </form>
+        </div>
       </div>
     </aside>
     </>

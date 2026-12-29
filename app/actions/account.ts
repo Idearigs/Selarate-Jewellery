@@ -14,7 +14,7 @@ import { getDb } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/client-ip";
 
-export type AccountState = { error?: string };
+export type AccountState = { error?: string; notice?: string };
 
 async function limitByIp(scope: string) {
   const ip = await getClientIp();
@@ -81,13 +81,25 @@ export async function registerAction(
     parsed.data.password,
   );
 
-  if (!result.ok) {
+  if (!result.ok && result.reason === "confirm") {
+    // The address is already on file, as an account or from a guest order.
+    // The password just typed is not applied; the address is sent a link
+    // instead. Capped per address so the form cannot be used to mail-bomb
+    // someone — past the cap the answer is the same and nothing is sent.
+    const cap = await rateLimit(`reset:acct:${result.email}`, {
+      limit: 3,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (cap.ok) await sendPasswordReset(result.email, result.token);
+
     return {
-      error:
-        result.reason === "exists"
-          ? "There is already an account with this email. Try signing in."
-          : "Could not create the account. Please try again.",
+      notice:
+        "This email has been used here before, so we have sent it a link to set your password. The link works once and expires in an hour.",
     };
+  }
+
+  if (!result.ok) {
+    return { error: "Could not create the account. Please try again." };
   }
 
   redirect("/account");

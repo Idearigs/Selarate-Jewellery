@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { order, orderEvent, orderNote } from "@/lib/db/schema";
+import { hold, order, orderEvent, orderItem, orderNote, piece } from "@/lib/db/schema";
 import { markOrderPaid, markOrderRefunded } from "@/lib/orders";
 import { getProvider } from "@/lib/payments";
 import { requirePermission } from "@/lib/auth";
@@ -15,33 +15,127 @@ async function logEvent(orderId: string, type: string, body: string, actor: stri
   await db.insert(orderEvent).values({ orderId, type, body, actor });
 }
 
-export async function advanceOrder(orderId: string, status: string) {
+/**
+ * The moves an order may make, keyed by where it is now.
+ *
+ * This used to accept any of four statuses from any state, so a delivered
+ * order could be sent back to the bench and a paid order could be marked
+ * cancelled with the money still taken. A paid order is undone by refunding
+ * it, never by cancelling; cancelling is for a reservation nobody has paid for.
+ */
+const NEXT: Record<string, string[]> = {
+  enquiry: ["cancelled"],
+  paid: ["in_studio", "dispatched"],
+  in_studio: ["dispatched"],
+  dispatched: ["delivered"],
+};
+
+export type OrderActionResult = { error?: string };
+
+export async function advanceOrder(
+  orderId: string,
+  status: string,
+): Promise<OrderActionResult> {
   const user = await requirePermission("orders");
   const db = await getDb();
 
-  const allowed = ["in_studio", "dispatched", "delivered", "cancelled"];
-  if (!allowed.includes(status)) throw new Error(`Cannot set status ${status}`);
+  const current = await db.query.order.findFirst({
+    where: (t, { eq: e }) => e(t.id, orderId),
+    columns: { status: true },
+  });
+  if (!current) return { error: "That order no longer exists." };
+
+  if (!NEXT[current.status]?.includes(status)) {
+    return {
+      error: `An order that is ${current.status.replace("_", " ")} cannot be marked ${status.replace("_", " ")}.`,
+    };
+  }
 
   await db
     .update(order)
     .set({ status: status as never })
-    .where(eq(order.id, orderId));
+    // Guarded on the status just read, so two people pressing different
+    // buttons at once cannot both win.
+    .where(and(eq(order.id, orderId), eq(order.status, current.status)));
+
+  if (status === "cancelled") {
+    // Give the pieces back. Cancelling used to change the label only: the
+    // reservation stayed live and the piece stayed off sale for up to
+    // fourteen days with no order behind it.
+    const released = await db
+      .update(hold)
+      .set({ releasedAt: new Date() })
+      .where(and(eq(hold.orderId, orderId), isNull(hold.releasedAt)))
+      .returning({ pieceId: hold.pieceId });
+
+    for (const { pieceId } of released) {
+      const row = await db.query.piece.findFirst({
+        where: (t, { eq: e }) => e(t.id, pieceId),
+        columns: { slug: true },
+      });
+      if (row) revalidateTag(`piece:${row.slug}`);
+    }
+    revalidatePath("/collection");
+    revalidatePath("/");
+  }
 
   await logEvent(orderId, status, `Marked ${status.replace("_", " ")}`, user.email);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
+  return {};
 }
 
 /**
- * Confirm a bank transfer has landed.
+ * Confirm that a wire transfer has arrived.
  *
- * This is the manual counterpart to the card webhook: it runs the same
- * `markOrderPaid`, so a wire sale converts holds and marks pieces sold through
- * exactly one code path. Financial permission is required — a `limited` staff
- * member can move an order along the bench but cannot declare money received.
+ * The manual counterpart to the card webhook: it runs the same markOrderPaid,
+ * so a sale converts holds and marks pieces sold through one code path.
+ * Requires `financials` — a bench assistant can move an order along but cannot
+ * declare money received.
  */
-export async function confirmWirePayment(orderId: string) {
+export async function confirmWirePayment(
+  orderId: string,
+): Promise<OrderActionResult> {
   const user = await requirePermission("financials");
+  const db = await getDb();
+
+  // Every one-of-a-kind piece on the order must still be reserved for it. A
+  // wire reservation lapses after fourteen days, after which the piece goes
+  // back on sale; confirming a lapsed order used to mark it paid anyway, and
+  // if someone else had reserved or bought the piece by then it was sold
+  // twice. Better to stop here and let the studio sort it out by hand.
+  const items = await db
+    .select({
+      name: orderItem.name,
+      pieceId: piece.id,
+      availability: piece.availability,
+      soldAt: piece.soldAt,
+    })
+    .from(orderItem)
+    .innerJoin(piece, eq(piece.id, orderItem.pieceId))
+    .where(eq(orderItem.orderId, orderId));
+
+  for (const item of items) {
+    if (item.availability !== "unique") continue;
+
+    const [reserved] = await db
+      .select({ id: hold.id })
+      .from(hold)
+      .where(
+        and(
+          eq(hold.orderId, orderId),
+          eq(hold.pieceId, item.pieceId),
+          isNull(hold.releasedAt),
+        ),
+      );
+
+    if (item.soldAt || !reserved) {
+      return {
+        error: `${item.name} is no longer reserved for this order — the reservation lapsed or the piece has sold. Check the piece before taking this payment.`,
+      };
+    }
+  }
+
   const result = await markOrderPaid(orderId, `wire:confirmed:${Date.now()}`);
 
   if (result.changed) {
@@ -51,6 +145,7 @@ export async function confirmWirePayment(orderId: string) {
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
   revalidatePath("/collection");
+  return {};
 }
 
 export async function refundOrder(orderId: string) {

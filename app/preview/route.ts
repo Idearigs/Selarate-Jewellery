@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { useSecureCookies } from "@/lib/cookie-security";
-import { PREVIEW_COOKIE } from "@/lib/preview";
+import { PREVIEW_COOKIE, previewCookieValue } from "@/lib/preview";
 
 /**
  * The way in while PREVIEW_MODE is on.
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
   const response = redirectTo("/");
 
-  response.cookies.set(PREVIEW_COOKIE, "1", {
+  response.cookies.set(PREVIEW_COOKIE, await previewCookieValue(), {
     httpOnly: true,
     sameSite: "lax",
     secure: await useSecureCookies(),

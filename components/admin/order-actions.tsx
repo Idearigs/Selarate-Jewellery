@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   addOrderNote,
@@ -30,9 +30,16 @@ export function OrderActions({
   const router = useRouter();
   const [pending, start] = useTransition();
 
-  const run = (fn: () => Promise<void>) =>
+  const [error, setError] = useState<string | null>(null);
+
+  // Actions answer with `{ error }` when the order cannot make the move asked
+  // of it, and that is shown here. They used to throw, which replaced the whole
+  // page with the error screen.
+  const run = (fn: () => Promise<{ error?: string } | void>) =>
     start(async () => {
-      await fn();
+      setError(null);
+      const result = await fn();
+      if (result && result.error) setError(result.error);
       router.refresh();
     });
 
@@ -89,6 +96,33 @@ export function OrderActions({
         >
           Mark delivered
         </button>
+      )}
+
+      {/* An unpaid reservation can be let go. This is the only way to put a
+          reserved piece back on sale before its fourteen days run out. */}
+      {status === "enquiry" && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (
+              confirm(
+                "Cancel this reservation? The piece goes back on sale straight away.",
+              )
+            ) {
+              run(() => advanceOrder(orderId, "cancelled"));
+            }
+          }}
+          className={button}
+        >
+          Cancel reservation
+        </button>
+      )}
+
+      {error && (
+        <p role="alert" className="text-[12px] leading-[1.5] text-error">
+          {error}
+        </p>
       )}
 
       <button type="button" className={button} onClick={() => window.print()}>

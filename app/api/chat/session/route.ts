@@ -8,6 +8,8 @@ import {
   listMessages,
   markRead,
 } from "@/lib/chat/service";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,19 @@ export async function POST(request: Request) {
   const availability = await getChatAvailability();
   if (!availability.enabled) {
     return NextResponse.json({ error: "Chat is unavailable." }, { status: 403 });
+  }
+
+  // Opening a conversation puts a row in the studio's inbox. Without a cap a
+  // cookieless script could fill it with empty threads.
+  const throttle = await rateLimit(`chat-open:${await getClientIp()}`, {
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!throttle.ok) {
+    return NextResponse.json(
+      { error: "Too many conversations opened. Give it a moment." },
+      { status: 429 },
+    );
   }
 
   const { name, email, path } = (await request.json().catch(() => ({}))) as {

@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { markVisitorAlerted, recordArrival } from "@/lib/chat/visitor";
 import { pushToStudio } from "@/lib/chat/push";
 import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/client-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,15 @@ export const dynamic = "force-dynamic";
  *     reconnects cannot re-fire for the same person
  */
 export async function POST(request: Request) {
+  // Each call writes to the database, and a client that refuses cookies gets a
+  // new visitor row every time. Capped per connection; past the cap the answer
+  // is the same quiet "ok" so a real visitor's page is never affected.
+  const throttle = await rateLimit(`beacon:${await getClientIp()}`, {
+    limit: 120,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!throttle.ok) return NextResponse.json({ ok: true });
+
   const { path, referrer } = (await request.json().catch(() => ({}))) as {
     path?: string;
     referrer?: string;
