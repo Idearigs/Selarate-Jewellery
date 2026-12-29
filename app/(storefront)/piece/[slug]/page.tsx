@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyColumn } from "@/components/storefront/buy-column";
+import { PieceGallery } from "@/components/storefront/piece-gallery";
 import { PieceDetails } from "@/components/storefront/piece-details";
 import { ProductCard } from "@/components/storefront/product-card";
-import { PlaceholderImage } from "@/components/ui/placeholder-image";
 import { Reveal } from "@/components/ui/reveal";
 import { getPieceBySlug, listAllSlugs } from "@/lib/db/queries/pieces";
 import { formatPrice } from "@/lib/format";
@@ -68,8 +68,6 @@ export default async function PiecePage({
     piece.category === "ooak" ? "One of a Kind" : "Fine Jewelry";
   const categoryHref = `/collection?category=${piece.category}`;
 
-  const [primary, ...rest] = piece.images;
-
   return (
     <>
       <JsonLd data={productJsonLd(piece, piece.sold)} />
@@ -119,46 +117,14 @@ export default async function PiecePage({
           rail and its gap.
         */}
         <div className="page-x xl:sticky xl:top-0 xl:flex xl:h-svh xl:items-center xl:justify-center xl:py-3 xl:pr-8">
-          <div className="flex w-full flex-col gap-2">
-          <div className="relative">
-            <PlaceholderImage
-              src={primary?.url}
-              alt={primary?.alt ?? piece.name}
-              label="PRIMARY — 4:5"
-              ratio="product"
-              priority
-              /* Desktop drops the 4:5 lock. Width and height cannot both be
-                 chosen for a fixed ratio, and on this page the horizontal space
-                 is what was going spare: at 4:5 the plate stopped ~290px short
-                 of the column edge in order to keep its height inside the
-                 viewport. Here the height is pinned to the viewport budget and
-                 the width takes whatever is left, giving roughly 7:6.
-
-                 Mobile keeps 4:5 — there is no spare width to reclaim there,
-                 and the handoff ratio still governs cards and the collection. */
-              className="xl:aspect-auto xl:h-[calc(100svh-136px)]"
-              sizes="(min-width: 1280px) 50vw, 100vw"
-            />
-            <span className="absolute left-5 top-5 border border-ink/35 bg-paper px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]">
-              {piece.tag}
-            </span>
-          </div>
-
-          {/* Thumbnail rail. Mobile swipes the main frame instead. */}
-          <div className="grid grid-cols-3 gap-2">
-            {(rest.length ? rest : [null, null, null]).map((shot, i) => (
-              <PlaceholderImage
-                key={shot?.url ?? i}
-                src={shot?.url}
-                alt={shot?.alt ?? ""}
-                label={["DETAIL", "PROFILE", "SCALE"][i] ?? "DETAIL"}
-                ratio="square"
-                className="xl:aspect-auto xl:h-[104px]"
-                sizes="(min-width: 1280px) 13vw, 33vw"
-              />
-            ))}
-          </div>
-          </div>
+          {/* Desktop drops the 4:5 lock on the main frame: its height is
+              pinned to the viewport budget and the width takes what is left,
+              roughly 7:6. Mobile keeps 4:5. */}
+          <PieceGallery
+            images={piece.images.map((i) => ({ url: i.url, alt: i.alt }))}
+            name={piece.name}
+            tag={piece.tag}
+          />
         </div>
 
         <div className="page-x flex flex-col gap-8 pt-10 xl:pl-8 xl:pt-1">
