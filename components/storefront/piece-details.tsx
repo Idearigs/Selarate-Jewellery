@@ -162,7 +162,7 @@ function Rows({ rows }: { rows: DetailRow[] }) {
                  context — a screen reader's link list, or a search engine's. */
               <Link
                 href={row.link.href}
-                className="mt-2.5 inline-block border-b border-ink/25 pb-[3px] font-mono text-[10px] uppercase tracking-[0.16em] text-ink/55 transition-colors hover:border-ink hover:text-ink"
+                className="mt-2.5 block w-fit border-b border-ink/25 pb-[3px] font-mono text-[10px] uppercase tracking-[0.16em] text-ink/68 transition-colors hover:border-ink hover:text-ink"
               >
                 {row.link.label}
               </Link>

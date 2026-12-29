@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BagLineRow } from "@/components/storefront/bag-line";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { getBag } from "@/lib/cart";
+import { availableProviders } from "@/lib/payments";
 
 /**
  * Bag / pre-checkout. Grid 1.6fr / 1fr — line items left, summary rail right.
@@ -49,6 +50,9 @@ export default async function BagPage() {
     );
   }
 
+  const providers = availableProviders();
+  const wireOnly = providers.every((p) => p.id === "wire");
+
   return (
     <>
       <h1 className="page-x pb-8 pt-10 text-title-m xl:text-title">Your bag</h1>
@@ -62,31 +66,11 @@ export default async function BagPage() {
             <BagLineRow key={line.itemId} line={line} />
           ))}
 
-          <div className="grid gap-8 py-8 md:grid-cols-2">
-            <label className="flex flex-col gap-3">
-              <span className="font-mono text-label uppercase text-ink/64">
-                Note for the studio
-              </span>
-              <input
-                type="text"
-                name="note"
-                placeholder="Occasion, deadline, anything we should know"
-                className="border-b border-ink/30 bg-transparent pb-3 text-[16px] placeholder:text-ink/40 focus:border-ink focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-3">
-              <span className="font-mono text-label uppercase text-ink/64">
-                Promo code
-              </span>
-              <input
-                type="text"
-                name="promo"
-                className="border-b border-ink/30 bg-transparent pb-3 text-[16px] focus:border-ink focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <div className="bg-paper-alt p-8 xl:p-10">
+          {/* The note and promo fields that used to sit here were not part of
+              any form: whatever was typed into them was never sent. The note
+              now lives on the checkout form, where it is saved with the order;
+              the promo field is gone until there are codes to redeem. */}
+          <div className="mt-8 bg-paper-alt p-8 xl:p-10">
             <h2 className="font-display text-[22px]">Not sure of the size?</h2>
             <p className="mt-3 max-w-[520px] text-body-sm leading-[1.7] text-ink/72">
               Order anyway. Resizing within two sizes is complimentary and takes
@@ -124,12 +108,17 @@ export default async function BagPage() {
             <span className="font-display text-[32px]">{bag.formatted.total}</span>
           </div>
 
-          <div className="mt-8 flex flex-col gap-2.5">
+          <div className="mt-8 flex flex-col gap-3.5">
             <ButtonLink href="/checkout">Proceed to checkout</ButtonLink>
-            {/* Real behaviour for five-figure pieces, not a placeholder. */}
-            <Button variant="secondary" type="button">
-              Reserve and pay by wire
-            </Button>
+            {/* One button, and a sentence saying how payment works. The second
+                button here ("Reserve and pay by wire") had no action behind
+                it, and with wire as the only method both would lead to the
+                same form anyway. */}
+            <p className="text-body-sm leading-[1.7] text-ink/72">
+              {wireOnly
+                ? "Payment is by bank wire. Nothing is charged online: the piece is reserved in your name and the studio sends transfer details by email."
+                : "Pay by card, or reserve the piece and pay by bank wire. You choose at checkout."}
+            </p>
           </div>
 
           <div className="mt-8 flex flex-col gap-6 border-t border-ink/20 pt-8">

@@ -55,21 +55,19 @@ export function BagLineRow({ line }: { line: Line }) {
           Ref. {line.reference}
           {line.size ? ` · US ${line.size}` : ""}
         </p>
-        <p className="text-body-sm text-ink/55">{line.material}</p>
+        <p className="text-body-sm text-ink/68">{line.material}</p>
 
-        <div className="mt-auto flex flex-wrap gap-5 pt-3 text-[11px] uppercase tracking-[0.16em] text-ink/60">
-          <button type="button" className="border-b border-ink/30 pb-[3px] hover:border-ink">
-            Engraving
-          </button>
-          <button type="button" className="border-b border-ink/30 pb-[3px] hover:border-ink">
-            Gift wrap
-          </button>
+        <div className="mt-auto flex flex-wrap gap-5 pt-3 text-[11px] uppercase tracking-[0.16em] text-ink/68">
+          {/* Remove is the only action here. "Engraving" and "Gift wrap" sat
+              beside it as buttons that did nothing when pressed; both are now
+              asked for in the note at checkout, which reaches the studio. */}
           <button
             type="button"
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
                 await removeFromBag(line.slug);
+                window.dispatchEvent(new Event("bag:changed"));
                 router.refresh();
               })
             }

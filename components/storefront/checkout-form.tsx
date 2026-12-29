@@ -59,6 +59,16 @@ export function CheckoutForm({
         error={state.errors?.address}
       />
 
+      {/* Moved here from the bag, where it was an input outside any form and
+          was never sent. Engraving and gift wrap are asked for here too, since
+          both need a conversation with the studio rather than a checkbox. */}
+      <Field
+        label="Note for the studio (optional)"
+        name="note"
+        maxLength={600}
+        hint="Engraving, gift wrap, an occasion or a date it is needed by."
+      />
+
       <fieldset className="flex flex-col gap-4 pt-2">
         <legend className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink/64">
           Payment
@@ -100,9 +110,10 @@ export function CheckoutForm({
             : "Continue to payment"}
       </Button>
 
-      <p className="text-body-sm text-ink/55">
-        Insured, signature-required shipping is included. Nothing is charged
-        until you confirm on the next screen.
+      <p className="text-body-sm text-ink/68">
+        {provider === "wire"
+          ? "Insured, signature-required shipping is included. Nothing is charged online; the studio emails transfer details and confirms once funds arrive."
+          : "Insured, signature-required shipping is included. Nothing is charged until you confirm on the next screen."}
       </p>
     </form>
   );

@@ -47,7 +47,7 @@ export function Field({
         {...props}
       />
       {hint && !error && (
-        <span className="text-body-sm text-ink/55">{hint}</span>
+        <span className="text-body-sm text-ink/68">{hint}</span>
       )}
       {error && (
         <span id={errorId} className="text-[13px] text-error">

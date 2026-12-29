@@ -5,7 +5,7 @@ import { PlaceholderImage } from "@/components/ui/placeholder-image";
 import { ProductCard } from "@/components/storefront/product-card";
 import { Reveal } from "@/components/ui/reveal";
 import { Eyebrow } from "@/components/ui/spec-table";
-import { listFeaturedPieces } from "@/lib/db/queries/pieces";
+import { countFeaturedPieces, listFeaturedPieces } from "@/lib/db/queries/pieces";
 
 /**
  * Homepage — direction 1a ("Atelier"). Directions 1b (Vitrine) and 1c (Ledger)
@@ -18,6 +18,7 @@ export const revalidate = 3600;
 
 export default async function HomePage() {
   const pieces = await listFeaturedPieces(4);
+  const total = await countFeaturedPieces();
 
   return (
     <>
@@ -101,11 +102,22 @@ export default async function HomePage() {
           <h2 className="pt-8 text-section-m xl:pt-14 xl:text-section">
             Available Now
           </h2>
-          <p className="font-mono text-label uppercase tracking-[0.18em] text-ink/64 md:pb-2">
-            {pieces.length === 1
-              ? "One piece — unique"
-              : `${pieces.length} pieces — each unique`}
-          </p>
+{/* The count is of everything available, not of the four shown —
+              it used to read "4 pieces" beside a collection of seven. When
+              there is more than the grid holds, the line is the way to it. */}
+          {total > pieces.length ? (
+            <UnderlineLink
+              href="/collection"
+              arrow
+              className="font-mono text-label tracking-[0.18em] md:mb-1"
+            >
+              View all {total} pieces
+            </UnderlineLink>
+          ) : (
+            <p className="font-mono text-label uppercase tracking-[0.18em] text-ink/64 md:pb-2">
+              {total === 1 ? "One piece — unique" : `${total} pieces — each unique`}
+            </p>
+          )}
         </div>
 
         <div className="page-x grid grid-cols-2 gap-8 pb-16 pt-10 xl:grid-cols-4 xl:pb-26">

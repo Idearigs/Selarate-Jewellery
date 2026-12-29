@@ -37,14 +37,20 @@ export function Header() {
   // page dynamic. Re-checked on navigation so it stays honest.
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/bag/count", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { count: number } | null) => {
-        if (!cancelled && data) setBagCount(data.count);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetch("/api/bag/count", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { count: number } | null) => {
+          if (!cancelled && data) setBagCount(data.count);
+        })
+        .catch(() => {});
+    load();
+    // Adding and removing happen without a navigation, so the buy column and
+    // the bag announce the change and the count follows straight away.
+    window.addEventListener("bag:changed", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("bag:changed", load);
     };
   }, [pathname]);
 

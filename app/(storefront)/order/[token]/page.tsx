@@ -105,9 +105,9 @@ export default async function OrderPage({
                   {item.reference}
                   {item.size ? ` · US ${item.size}` : ""}
                 </span>
-                <span className="text-body-sm text-ink/55">{item.materialLine}</span>
+                <span className="text-body-sm text-ink/68">{item.materialLine}</span>
                 {item.engraving && (
-                  <span className="text-body-sm text-ink/55">
+                  <span className="text-body-sm text-ink/68">
                     Engraved: {item.engraving}
                   </span>
                 )}
@@ -142,7 +142,7 @@ export default async function OrderPage({
           </div>
         )}
 
-        <p className="text-body-sm text-ink/55">
+        <p className="text-body-sm text-ink/68">
           Keep this page bookmarked — it is your order link, and it works without
           an account. Questions?{" "}
           <Link href="/contact" className="border-b border-ink/30 hover:border-ink">

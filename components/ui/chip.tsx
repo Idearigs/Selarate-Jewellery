@@ -26,7 +26,7 @@ const underline = (active: boolean) =>
   cn(
     "cursor-pointer pb-[3px] text-[12px] uppercase tracking-[0.14em]",
     "border-b bg-transparent",
-    active ? "border-ink text-ink" : "border-transparent text-ink/60 hover:text-ink",
+    active ? "border-ink text-ink" : "border-transparent text-ink/68 hover:text-ink",
   );
 
 const filled = (active: boolean) =>
@@ -112,7 +112,7 @@ export function CategoryTab({
            wrapped tab reads as a layout fault where a scrolled one does not. */
         "-mb-px shrink-0 whitespace-nowrap border-b pb-3.5 text-[13px] uppercase tracking-[0.18em]",
         "px-4 sm:px-8",
-        active ? "border-ink text-ink" : "border-transparent text-ink/55 hover:text-ink",
+        active ? "border-ink text-ink" : "border-transparent text-ink/68 hover:text-ink",
       )}
     >
       {children}

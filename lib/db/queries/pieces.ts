@@ -118,6 +118,20 @@ export async function listPieces(opts: {
   );
 }
 
+/**
+ * How many pieces the "Available Now" grid is drawn from — the whole set, not
+ * the handful shown. Same predicate as listFeaturedPieces so the two can never
+ * disagree about what counts.
+ */
+export async function countFeaturedPieces(): Promise<number> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(piece)
+    .where(and(isListable, eq(piece.availability, "unique")));
+  return row?.count ?? 0;
+}
+
 /** The homepage "Available Now" grid — four unique pieces, studio order. */
 export async function listFeaturedPieces(limit = 4): Promise<PieceCard[]> {
   const db = await getDb();

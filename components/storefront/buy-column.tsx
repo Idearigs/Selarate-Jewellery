@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { addToBag } from "@/app/actions/bag";
-import { minutesRemaining } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { formatPrice, minutesRemaining } from "@/lib/format";
 import type { LiveAvailability, PieceDetail } from "@/lib/types";
 
 /**
@@ -46,6 +47,29 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
 
   const held = live?.state === "held-by-you" && live.holdExpiresAt;
 
+  /*
+   * Phone only: a slim buy bar while the real button is off screen.
+   *
+   * On a 390px screen the Add to bag button sits about a screen and a half
+   * down, under the photograph, the story and the size chips, and it scrolls
+   * away again as soon as the specifications begin. The bar keeps the one
+   * action that matters within reach without moving anything in the column.
+   * It never shows on desktop, where the button is in the first screen.
+   */
+  const ctaRef = useRef<HTMLDivElement | null>(null);
+  const [ctaVisible, setCtaVisible] = useState(true);
+
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setCtaVisible(entry?.isIntersecting ?? true),
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   async function onAdd() {
     setError(null);
     // Check again immediately before committing — the window between mount and
@@ -73,7 +97,11 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
         setError(
           result.reason === "held-by-other"
             ? "Another visitor is holding this piece."
-            : "This piece has just sold.",
+            : result.reason === "bag-full"
+              ? "Your bag already reserves three pieces. Check out, or remove one, before reserving another."
+              : result.reason === "rate-limited"
+                ? "Too many reservations in a short time. Please wait a few minutes."
+                : "This piece has just sold.",
         );
         const refreshed = await fetch(`/api/availability/${piece.slug}`, {
           cache: "no-store",
@@ -92,11 +120,20 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
         state: "held-by-you",
         holdExpiresAt: result.expiresAt,
       });
+      // The header count is fetched on navigation, and adding to the bag does
+      // not navigate — without this it went on saying "Bag (0)".
+      window.dispatchEvent(new Event("bag:changed"));
       router.refresh();
     });
   }
 
   const soldOut = live?.state === "sold";
+  const heldByOther = live?.state === "held-by-other";
+  const addLabel = heldByOther
+    ? "Currently reserved"
+    : selectedSize
+      ? `Add to bag — US ${selectedSize}`
+      : "Add to bag";
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,7 +143,7 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
             <span className="font-mono text-label uppercase text-ink/64">Size</span>
             <a
               href="/care/sizing"
-              className="border-b border-ink/30 pb-[3px] text-[11px] uppercase tracking-[0.16em] text-ink/60 transition-colors hover:border-ink"
+              className="border-b border-ink/30 pb-[3px] text-[11px] uppercase tracking-[0.16em] text-ink/68 transition-colors hover:border-ink"
             >
               Sizing guide
             </a>
@@ -125,12 +162,12 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
             ))}
           </div>
           {piece.sizeNote && (
-            <p className="text-body-sm text-ink/55">{piece.sizeNote}</p>
+            <p className="text-body-sm text-ink/68">{piece.sizeNote}</p>
           )}
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5 pt-1">
+      <div ref={ctaRef} className="flex flex-col gap-2.5 pt-1">
         {soldOut ? (
           // Not an error state: a specific, dignified "just sold" message. The
           // page still returns 200 and keeps its links.
@@ -144,16 +181,13 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
             </p>
           </div>
         ) : held ? (
-          <Button variant="inverted" disabled>
-            Reserved &mdash; {minutesRemaining(live!.holdExpiresAt!)} min hold
-          </Button>
+          /* The way forward, not a disabled button. The reserved state used
+             to be a greyed-out label with nowhere to go: the piece was in the
+             bag and the only route to it was the small count in the header. */
+          <ButtonLink href="/bag">View bag and check out</ButtonLink>
         ) : (
-          <Button onClick={onAdd} disabled={pending || live?.state === "held-by-other"}>
-            {live?.state === "held-by-other"
-              ? "Currently reserved"
-              : selectedSize
-                ? `Add to bag — US ${selectedSize}`
-                : "Add to bag"}
+          <Button onClick={onAdd} disabled={pending || heldByOther}>
+            {pending ? "Reserving…" : addLabel}
           </Button>
         )}
 
@@ -168,11 +202,50 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
         )}
 
         {held && (
-          <p className="pt-1 text-body-sm text-ink/55">
-            Held for you while you decide. The hold releases automatically.
+          <p className="pt-1 text-body-sm text-ink/68" aria-live="polite">
+            Reserved for you for {minutesRemaining(live!.holdExpiresAt!)}{" "}
+            minutes. The hold releases automatically if you do not check out.
           </p>
         )}
       </div>
+
+      {!soldOut && (
+        <div
+          data-buybar={ctaVisible ? "hidden" : "shown"}
+          inert={ctaVisible}
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-40 xl:hidden",
+            "flex items-center justify-between gap-4 border-t border-ink/15 bg-paper",
+            "px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+            "transition-[opacity,transform] duration-300 ease-[var(--ease-reveal)]",
+            ctaVisible
+              ? "pointer-events-none translate-y-full opacity-0"
+              : "translate-y-0 opacity-100",
+          )}
+        >
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-display text-[17px] leading-[1.3]">
+              {piece.name}
+            </span>
+            <span className="text-[13px] tracking-[0.06em] text-ink/72">
+              {formatPrice(piece.priceCents)}
+            </span>
+          </div>
+          {held ? (
+            <ButtonLink href="/bag" className="shrink-0 px-6 py-4">
+              View bag
+            </ButtonLink>
+          ) : (
+            <Button
+              onClick={onAdd}
+              disabled={pending || heldByOther}
+              className="shrink-0 px-6 py-4"
+            >
+              {pending ? "Reserving…" : heldByOther ? "Reserved" : "Add to bag"}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -193,25 +193,29 @@ export function ChatWidget() {
         type="button"
         onClick={() => setOpen(true)}
         inert={open}
+        data-chat-launcher
+        aria-label="Message the studio"
         className={cn(
-          "fixed bottom-0 right-0 z-40 md:bottom-6 md:right-6",
+          "fixed bottom-4 right-4 z-40 md:bottom-6 md:right-6",
           /* Ink, not paper. On paper it was a hairline outline on the same
              ground as the page — the one control meant to be findable from
              anywhere was the quietest thing on screen. Ink and bone is the
              pairing the footer already uses, so it reads as part of the site
              rather than as a bolted-on widget. */
-          "flex items-center gap-3 border border-ink bg-ink px-5 py-4",
+          "flex items-center gap-3 border border-ink bg-ink px-4 py-3.5 md:px-5 md:py-4",
           "font-mono text-[11px] uppercase tracking-[0.18em] text-bone",
           "transition-opacity duration-200 hover:opacity-88",
-          // Full-width bar on mobile, where a floating pill would cover content.
-          "w-full justify-center md:w-auto",
+          /* A compact tab on a phone, not a full-width bar. The bar took a
+             permanent 50px black strip off the bottom of every page and sat
+             exactly where a buy button belongs on the product page; a short
+             label in the corner covers far less than it did. */
           "transition-[opacity,transform] duration-300 ease-[var(--ease-reveal)]",
           open
             ? "pointer-events-none translate-y-2 opacity-0"
             : "translate-y-0 opacity-100",
         )}
       >
-        Message the studio
+        Message<span className="hidden md:inline"> the studio</span>
         {unread > 0 && (
           <span className="border border-bone/50 px-1.5 py-0.5 text-[10px] text-bone">
             {unread}
@@ -410,7 +414,7 @@ function PieceMessage({ piece }: { piece: PieceCard }) {
       <div className="flex min-w-0 flex-col gap-1.5">
         <span className={label}>{piece.reference}</span>
         <span className="font-display text-[16px] leading-tight">{piece.name}</span>
-        <span className="truncate text-[12px] text-ink/55">{piece.material}</span>
+        <span className="truncate text-[12px] text-ink/68">{piece.material}</span>
         <span className="pt-0.5 text-[13px] tracking-[0.04em]">
           {piece.sold ? "Found its owner" : piece.price}
         </span>

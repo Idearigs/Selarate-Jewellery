@@ -154,6 +154,16 @@
   outline-color: #edeae3;
 }
 
+/* The phone buy bar on the product page and the chat tab share the bottom
+   edge. While the bar is up the tab rides above it instead of sitting on the
+   button. Unlayered for the same reason as the focus ring: it must beat the
+   `bottom-*` utility on the launcher. */
+@media (width < 80rem) {
+  body:has([data-buybar="shown"]) [data-chat-launcher] {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Page margin.
 

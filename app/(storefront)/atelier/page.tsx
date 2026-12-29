@@ -70,7 +70,7 @@ export default function AtelierPage() {
               <p className="max-w-[440px] text-[15px] leading-[1.75] text-ink/75">
                 {stage.body}
               </p>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink/60">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink/68">
                 {stage.tools}
               </p>
             </div>

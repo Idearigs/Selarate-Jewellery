@@ -112,7 +112,7 @@ export function EnquiryForm() {
         <Button type="submit" disabled={pending} className="px-10">
           {pending ? "Sending…" : "Send message"}
         </Button>
-        <p className="text-body-sm text-ink/55">
+        <p className="text-body-sm text-ink/68">
           Or call {CONTACT.details[1].value}
         </p>
       </div>
