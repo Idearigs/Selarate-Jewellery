@@ -18,6 +18,10 @@ next-env.d.ts
 .env*.local
 
 .pglite/
+
+# Photographs uploaded through the admin in local dev. Production stores
+# them in object storage; these are the dev stand-in, not project assets.
+public/photography/uploads/
 drizzle/meta/_journal.json.bak
 
 .DS_Store

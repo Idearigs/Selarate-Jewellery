@@ -21,6 +21,7 @@ const BLANK: PieceFormValues = {
   sizeNote: "",
   sizes: [],
   specs: [],
+  photos: [],
 };
 
 export default async function PieceEditorPage({
@@ -61,6 +62,13 @@ export default async function PieceEditorPage({
     sizeNote: row.sizeNote ?? "",
     sizes: row.sizes.map((s) => s.label),
     specs: row.specs.map((s) => ({ key: s.key, value: s.value })),
+    photos: row.images.map((i) => ({
+      id: i.id,
+      url: i.url,
+      alt: i.alt,
+      width: i.width,
+      height: i.height,
+    })),
   };
 
   const edited = row.updatedAt.toLocaleDateString("en-GB", {

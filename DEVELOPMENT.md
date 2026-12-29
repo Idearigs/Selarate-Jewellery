@@ -173,11 +173,10 @@ purchase histories to anyone who can count. Failures return one message whether
 the order is missing or the email is wrong, so the form is not an oracle for
 which order numbers exist.
 
-Public forms (enquiry, sign-in, register, lookup) are rate-limited per IP by
-`lib/rate-limit.ts`, an in-process Map. That is genuinely sufficient for one
-container on one VPS — **but if this is ever scaled horizontally it must move to
-shared storage**, since a per-process limit across N processes is an N-times
-weaker limit. The enquiry form also carries a honeypot field; a filled honeypot
+Public forms (enquiry, sign-in, register, lookup), checkout, add-to-bag, the
+visitor beacon and opening a chat are rate-limited per IP by `lib/rate-limit.ts`.
+The counters live in the `rate_limit_bucket` table, so the limit holds across
+any number of app processes. The enquiry form also carries a honeypot field; a filled honeypot
 gets the *success* state, because telling a bot it was detected only teaches it
 to try again differently.
 
@@ -190,7 +189,8 @@ date; Marcellus appears only in the sidebar wordmark, page titles, KPI figures
 and piece names in tables. Admin status tones (`good`/`warn`/`bad`/`mute`) are a
 separate token group and must never appear on the storefront.
 
-**Accounts are provisioned from the command line.** There is no sign-up page —
+**Accounts are provisioned from the command line**, and each person changes
+their own password at `/admin/account`. There is no sign-up page —
 an open registration form on a back office holding customer addresses and
 payment records is a liability.
 
@@ -241,6 +241,30 @@ asserted explicitly in `lib/permissions.test.ts`: widening a role fails a test.
   webhook**, so a sale converts holds and marks pieces sold through exactly one
   code path. It requires `financials` — a bench assistant can move an order
   along but cannot declare money received.
+
+### Photographs
+
+Added, described, reordered and removed in the piece editor. The first
+photograph is the primary one: cards, the bag, search results and the top of
+the product page all use it.
+
+- **Upload** is `POST /api/admin/pieces/[id]/images`, a route handler rather
+  than a server action — server actions cap the body at 1 MB. One file per
+  request; the editor sends a batch in turn.
+- **Every file is re-encoded** by `lib/images.ts` (sharp): decoded to prove it
+  is an image, rotated upright, capped at 2400px, stripped of metadata
+  (camera files carry GPS), stored as JPEG. The file name is a hash of the
+  stored bytes, so the same photograph twice is one file and URLs never change.
+- **Storage** is `lib/storage.ts`. With the four `S3_*` variables set it is
+  MinIO/S3; the bucket is created and made public-read on the first upload.
+  With them unset in dev, files go to `public/photography/uploads` (git-ignored).
+  With them unset in production, uploads are refused — a container's disk does
+  not survive a deploy.
+- **Order** lives in `lib/piece-images.ts`, the only module that should write
+  `piece_image.position`. It keeps positions a gapless 0…n-1 with exactly the
+  first image marked primary.
+- A piece holds up to 12 photographs, each at least 600px on its short side
+  and at most 25 MB as uploaded.
 
 ### Security
 

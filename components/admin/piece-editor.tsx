@@ -7,7 +7,7 @@ import {
   AdminTextArea,
   MonoLabel,
 } from "@/components/admin/primitives";
-import { PlaceholderImage } from "@/components/ui/placeholder-image";
+import { PiecePhotos, type PiecePhoto } from "@/components/admin/piece-photos";
 import { archivePiece, savePiece, type PieceFormState } from "@/app/actions/admin-pieces";
 import { cn } from "@/lib/cn";
 
@@ -52,6 +52,7 @@ export interface PieceFormValues {
   sizeNote: string;
   sizes: string[];
   specs: { key: string; value: string }[];
+  photos: PiecePhoto[];
 }
 
 export function PieceEditor({ piece }: { piece: PieceFormValues }) {
@@ -80,30 +81,7 @@ export function PieceEditor({ piece }: { piece: PieceFormValues }) {
 
       {/* Left: photography, fields, spec table */}
       <div className="flex flex-col gap-8 overflow-y-auto border-r border-ink/12 p-7">
-        <div className="flex flex-col gap-3.5">
-          <MonoLabel>Photography</MonoLabel>
-          <div className="grid grid-cols-5 gap-2">
-            {[0, 1, 2, 3].map((i) => (
-              <PlaceholderImage
-                key={i}
-                src={null}
-                label={["PRIMARY", "DETAIL", "ON BODY", "SCALE"][i]!}
-                ratio="product"
-                labelPosition="bottom"
-              />
-            ))}
-            <button
-              type="button"
-              className="flex aspect-[4/5] items-center justify-center border border-dashed border-ink/30 font-mono text-[10px] uppercase tracking-[0.14em] text-ink/50 hover:border-ink hover:text-ink"
-            >
-              + Add
-            </button>
-          </div>
-          <p className="text-[12px] text-ink/60">
-            Uploads land in object storage. Alt text is required on save — it is
-            an accessibility and search requirement, not a nicety.
-          </p>
-        </div>
+        <PiecePhotos pieceId={piece.id} photos={piece.photos} />
 
         <div className="grid grid-cols-2 gap-5">
           <AdminField
