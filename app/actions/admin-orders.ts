@@ -164,14 +164,22 @@ export async function confirmWirePayment(
   return {};
 }
 
-export async function refundOrder(orderId: string) {
+export async function refundOrder(
+  orderId: string,
+): Promise<OrderActionResult> {
   const user = await requirePermission("financials");
   const db = await getDb();
 
   const row = await db.query.order.findFirst({
     where: (t, { eq: e }) => e(t.id, orderId),
   });
-  if (!row) return;
+  if (!row) return { error: "That order no longer exists." };
+
+  // Only an order that was paid can be refunded. A reservation that was never
+  // paid, or one already cancelled or refunded, has no money to give back.
+  if (!["paid", "in_studio", "dispatched", "delivered"].includes(row.status)) {
+    return { error: "This order has not been paid, so there is nothing to refund." };
+  }
 
   // Card refunds go back through the gateway; wire refunds are a bank transfer
   // the studio makes by hand, so the provider refuses and we only record it.
@@ -188,6 +196,7 @@ export async function refundOrder(orderId: string) {
   await logEvent(orderId, "refunded", "Refund issued", user.email);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
+  return {};
 }
 
 /** Internal note. Never rendered on any customer-facing surface. */

@@ -286,7 +286,7 @@ export function PieceEditor({ piece }: { piece: PieceFormValues }) {
               onClick={() => {
                 if (
                   confirm(
-                    "Archive this piece? It will leave the catalogue but its page and order history stay intact.",
+                    "Archive this piece? It will leave the catalogue and its page will stop showing. Its order history stays intact.",
                   )
                 ) {
                   void archivePiece(piece.id!);

@@ -129,7 +129,11 @@ export function OrderActions({
         Print packing note
       </button>
 
-      {canTakeMoney && status !== "refunded" && status !== "enquiry" && (
+      {canTakeMoney &&
+        status !== "refunded" &&
+        status !== "enquiry" &&
+        // A cancelled reservation was never paid for: nothing to refund.
+        status !== "cancelled" && (
         <button
           type="button"
           disabled={pending}
