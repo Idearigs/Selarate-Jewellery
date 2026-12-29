@@ -31,7 +31,7 @@ export function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-let transport: nodemailer.Transporter | null = null;
+let transport: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 function getTransport() {
   if (!env.SMTP_URL) return null;
