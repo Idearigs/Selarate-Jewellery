@@ -5,17 +5,16 @@
  * every transactional email — nine surfaces that must never disagree, because a
  * mismatched sender name is what phishing looks like.
  *
- * Plain ASCII, matching the registered domain selaratejewellery.com. An
- * earlier draft carried accents ("Sélarté"); they are gone because the name is
- * spelled Selarate, and a wordmark that disagrees with the domain reads as the
- * wrong site.
+ * Spelled with its accents, "Sélarté", as on the studio's own logo. The
+ * registered domain is the unaccented selaratejewellery.com — a domain cannot
+ * carry accents — so the name and the address differ by design.
  *
- * The wordmark renders this uppercased in CSS — "SELARATE".
+ * The wordmark renders this uppercased in CSS — "SÉLARTÉ".
  *
  * `settings.studioName` in the database overrides this for the JewelryStore
  * JSON-LD, so the owner can correct it without a deploy. This is the fallback.
  */
-export const BRAND_NAME = "Selarate";
+export const BRAND_NAME = "Sélarté";
 
 /**
  * The goldsmith. Named here beside the studio because the two appear together
