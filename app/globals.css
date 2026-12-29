@@ -12,6 +12,9 @@
      There is deliberately NO accent color on this direction. */
   --color-paper: #f5f2ec;
   --color-paper-alt: #ebe6dc;
+  /* The header bar only. One step darker than paper-alt, so the bar reads as
+     its own band and does not blend into the page below it. */
+  --color-paper-nav: #e1dbcd;
   --color-ink: #17140f;
   /* The counterpart to ink: what text becomes on an ink surface. Already the
      admin sidebar colour and the flipped focus ring below, both of which held

@@ -79,7 +79,7 @@ export function Header() {
        page, so on a long scroll the only thing separating navigation from
        content was a 1px rule. The tint is the same one the maker band and the
        mobile drawer already use. */
-    <header className="border-b border-ink/12 bg-paper-alt">
+    <header className="border-b border-ink/15 bg-paper-nav">
       {/* py-3 on mobile, not py-5. The menu and bag controls already carry a
           44px minimum touch target, so the padding was stacking on top of that
           and giving the phone an 84px header — a quarter of the fold spent on
@@ -144,7 +144,7 @@ export function Header() {
             ? ({ "--drawer-h": `${drawerHeight}px` } as React.CSSProperties)
             : undefined
         }
-        className={cn("drawer bg-paper-alt xl:hidden", menuOpen && "border-t border-ink/12")}
+        className={cn("drawer bg-paper-nav xl:hidden", menuOpen && "border-t border-ink/12")}
       >
         <nav ref={navRef} className="page-x flex flex-col py-2" inert={!menuOpen}>
           {[...SHOP_LINKS, ...UTILITY_LINKS, { href: "/bag", label: "Bag" }].map((l, i) => (
