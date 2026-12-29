@@ -20,8 +20,8 @@ const SWIPE_MIN_PX = 40;
  * the frame can also be swiped. A photograph is only requested once it has
  * been shown, and stays mounted afterwards so going back to it is instant.
  *
- * With one photograph or none, the rail falls back to the shot-list
- * placeholders, as before.
+ * With a single photograph there is no rail; with none, the shot-list
+ * placeholders are shown.
  */
 export function PieceGallery({
   images,
@@ -148,7 +148,9 @@ export function PieceGallery({
               aria-label={`Show photograph ${i + 1} of ${count}`}
               aria-current={i === active ? "true" : undefined}
               className={cn(
-                "relative aspect-square shrink-0 basis-[calc((100%-1.5rem)/4)] cursor-pointer overflow-hidden transition-opacity duration-300 xl:aspect-auto xl:h-[104px]",
+                // Square on desktop too: the frame is cut from the middle of a 4:5
+                // photograph, and a wide thumbnail lost the top and bottom of a ring.
+                "relative aspect-square shrink-0 basis-[calc((100%-1.5rem)/4)] cursor-pointer overflow-hidden transition-opacity duration-300 xl:h-[104px] xl:basis-[104px]",
                 i === active ? "opacity-100" : "opacity-60 hover:opacity-100",
               )}
             >
@@ -168,8 +170,10 @@ export function PieceGallery({
             </button>
           ))}
         </div>
-      ) : (
-        /* Shot list for the photographs still to come. */
+      ) : count === 1 ? null : (
+        /* Shot list for the photographs still to come. Only while the piece
+           has no photograph at all: beside a real one the hatched frames read
+           as something broken. */
         <div className="grid grid-cols-3 gap-2">
           {["DETAIL", "PROFILE", "SCALE"].map((label) => (
             <PlaceholderImage

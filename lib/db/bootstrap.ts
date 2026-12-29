@@ -28,7 +28,25 @@ import { env } from "@/lib/env";
  */
 export async function bootstrap(db: Db) {
   await seedCatalogue(db);
+  await installStudio(db);
   await createFirstOwner(db);
+}
+
+/**
+ * The studio's own pieces. Unlike the demonstration seed this is not opt-in:
+ * it is the real catalogue. It installs once and archives the demonstration
+ * pieces in the same step; see ./studio-catalogue for why a later boot does
+ * nothing.
+ */
+async function installStudio(db: Db) {
+  try {
+    const { installStudioCatalogue } = await import("./studio-catalogue");
+    if (await installStudioCatalogue(db)) {
+      console.log("[db] installed the studio catalogue and archived the demo pieces");
+    }
+  } catch (error) {
+    console.error("[db] studio catalogue install failed:", error);
+  }
 }
 
 async function isEmpty(db: Db, table: typeof piece | typeof user) {

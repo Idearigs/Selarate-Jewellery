@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
 import { piece, user } from "./schema";
 import type { Db } from "./index";
+import { DEMO_SLUGS, STUDIO_PIECES } from "./studio-catalogue";
 
 /**
  * First-run bootstrap. The whole value of this code is that it runs ONCE — a
@@ -44,10 +45,38 @@ beforeEach(async () => {
 });
 
 describe("catalogue seeding", () => {
-  it("does nothing unless SEED_ON_BOOT is set", async () => {
+  it("adds only the studio's own pieces unless SEED_ON_BOOT is set", async () => {
     await db.delete(piece);
     await bootstrap(db);
-    expect(await db.select().from(piece)).toHaveLength(0);
+    const rows = await db.select().from(piece);
+    expect(rows).toHaveLength(STUDIO_PIECES.length);
+    expect(rows.every((p) => p.priceCents === 0)).toBe(true);
+  });
+
+  it("archives the demonstration pieces when the studio's go in", async () => {
+    await db.delete(piece);
+    env.SEED_ON_BOOT = "1";
+    await bootstrap(db);
+
+    const rows = await db.select().from(piece);
+    const demo = rows.filter((p) => DEMO_SLUGS.includes(p.slug));
+    expect(demo.length).toBeGreaterThan(0);
+    expect(demo.every((p) => p.availability === "archived")).toBe(true);
+    expect(
+      rows.filter((p) => !DEMO_SLUGS.includes(p.slug)).every((p) => p.availability !== "archived"),
+    ).toBe(true);
+  });
+
+  it("does not archive again a piece the studio restored", async () => {
+    await db.delete(piece);
+    env.SEED_ON_BOOT = "1";
+    await bootstrap(db);
+    await db.update(piece).set({ availability: "unique" });
+
+    await bootstrap(db);
+
+    const rows = await db.select().from(piece);
+    expect(rows.some((p) => p.availability === "archived")).toBe(false);
   });
 
   it("seeds an empty catalogue when asked", async () => {

@@ -160,6 +160,11 @@ async function createPglite(): Promise<Db> {
     await seed(db as unknown as Db);
   }
 
+  // The studio's own pieces go in once, on top of whatever is there, and the
+  // demonstration pieces are archived with them.
+  const { installStudioCatalogue } = await import("./studio-catalogue");
+  await installStudioCatalogue(db as unknown as Db);
+
   return db as unknown as Db;
 }
 
