@@ -30,12 +30,12 @@ export const CATEGORIES: Record<Category, CategoryCopy> = {
     href: "/collection?category=ooak",
   },
   fine: {
-    title: "Fine Jewelry",
+    title: "Limited Editions",
     blurb:
       "Signature designs made to order in the studio. The form is settled; metal, stone and size are chosen with you. Six to eight weeks from order.",
     teaser:
       "Signature designs made to order — metal, stone and size chosen with you.",
-    cta: "See fine jewelry",
+    cta: "See limited editions",
     href: "/collection?category=fine",
   },
 };

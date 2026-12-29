@@ -127,7 +127,7 @@ export function PieceEditor({ piece }: { piece: PieceFormValues }) {
               className="border border-ink/20 bg-transparent px-3 py-2.5 text-[13px] outline-none focus:border-ink"
             >
               <option value="ooak">One of a Kind</option>
-              <option value="fine">Fine Jewelry</option>
+              <option value="fine">Limited Editions</option>
             </select>
           </label>
 

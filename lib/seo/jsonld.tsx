@@ -23,7 +23,7 @@ export function productJsonLd(piece: PieceDetail, sold: boolean) {
     sku: piece.reference,
     description: piece.story || piece.material,
     material: piece.material,
-    category: piece.category === "ooak" ? "One of a Kind" : "Fine Jewelry",
+    category: piece.category === "ooak" ? "One of a Kind" : "Limited Editions",
     url: `${SITE}/piece/${piece.slug}`,
     image: piece.images.map((i) => i.url),
     brand: { "@type": "Brand", name: BRAND_NAME },

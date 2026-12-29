@@ -65,7 +65,7 @@ export default async function PiecePage({
   if (!piece) notFound();
 
   const categoryLabel =
-    piece.category === "ooak" ? "One of a Kind" : "Fine Jewelry";
+    piece.category === "ooak" ? "One of a Kind" : "Limited Editions";
   const categoryHref = `/collection?category=${piece.category}`;
 
   return (

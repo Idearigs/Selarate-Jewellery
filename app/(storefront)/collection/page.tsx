@@ -129,7 +129,7 @@ export default async function CollectionPage({
             active={state.category === "fine"}
             href={href(state, { category: "fine", filter: "All" })}
           >
-            Fine Jewelry
+            Limited Editions
           </CategoryTab>
         </div>
       </div>

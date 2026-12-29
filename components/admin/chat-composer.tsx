@@ -13,7 +13,7 @@ import { sendPieceCard, sendStudioMessage } from "@/app/actions/admin-chat";
  *   "/"                    → the command list
  *   "/product"             → the two categories
  *   "/fine" or "/one"      → matches a category by prefix, no full word needed
- *   "/fine-jewellery ruby" → live piece search inside that category
+ *   "/limited-editions ruby" → live piece search inside that category
  *   "/product A—01"        → search across both categories
  *
  * Selecting a piece sends it as a card. Arrow keys and Enter drive the whole
@@ -37,8 +37,16 @@ type Category = "ooak" | "fine";
 const CATEGORIES: { id: Category; label: string; aliases: string[] }[] = [
   {
     id: "fine",
-    label: "Fine Jewelry",
-    aliases: ["fine-jewellery", "fine-jewelry", "fine", "jewellery", "jewelry"],
+    label: "Limited Editions",
+    aliases: [
+      "limited-editions",
+      "limited-edition",
+      "limited",
+      "editions",
+      "fine-jewellery",
+      "fine-jewelry",
+      "fine",
+    ],
   },
   {
     id: "ooak",

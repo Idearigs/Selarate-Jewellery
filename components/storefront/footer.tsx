@@ -11,7 +11,7 @@ const COLUMNS = [
     heading: "Shop",
     links: [
       { href: "/collection?category=ooak", label: "One of a Kind" },
-      { href: "/collection?category=fine", label: "Fine Jewelry" },
+      { href: "/collection?category=fine", label: "Limited Editions" },
       { href: "/gift-cards", label: "Gift Cards" },
     ],
   },

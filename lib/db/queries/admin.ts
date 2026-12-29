@@ -108,7 +108,7 @@ export async function listAdminPieces(filter = "All"): Promise<AdminPiece[]> {
         name: p.name,
         reference: p.reference,
         materialLine: p.materialLine,
-        category: p.category === "ooak" ? "One of a Kind" : "Fine Jewelry",
+        category: p.category === "ooak" ? "One of a Kind" : "Limited Editions",
         status,
         // Made-to-order pieces have no stock number — an em dash, not "0",
         // which would read as sold out.
@@ -119,7 +119,7 @@ export async function listAdminPieces(filter = "All"): Promise<AdminPiece[]> {
     })
     .filter((p) => {
       if (filter === "All") return true;
-      if (filter === "One of a Kind" || filter === "Fine Jewelry") {
+      if (filter === "One of a Kind" || filter === "Limited Editions") {
         return p.category === filter;
       }
       return p.status === filter;

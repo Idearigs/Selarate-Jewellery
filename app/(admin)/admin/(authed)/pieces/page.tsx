@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const COLUMNS = "56px 1.6fr 130px 110px 70px 110px 80px";
 
-const FILTERS = ["All", "One of a Kind", "Fine Jewelry", "Draft", "Sold"];
+const FILTERS = ["All", "One of a Kind", "Limited Editions", "Draft", "Sold"];
 
 export default async function PiecesPage({
   searchParams,

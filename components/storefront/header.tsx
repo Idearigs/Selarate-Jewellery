@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 
 const SHOP_LINKS = [
   { href: "/collection?category=ooak", label: "One of a Kind" },
-  { href: "/collection?category=fine", label: "Fine Jewelry" },
+  { href: "/collection?category=fine", label: "Limited Editions" },
   { href: "/atelier", label: "The Atelier" },
 ] as const;
 
