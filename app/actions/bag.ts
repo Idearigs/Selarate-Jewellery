@@ -62,6 +62,10 @@ export async function addToBag(
 
   // One-of-a-kind pieces must win a hold before they can enter any bag.
   let expiresAt: string | null = null;
+  // Priced on request: there is no figure to charge, so it cannot be bought
+  // from the bag. The product page offers an enquiry instead.
+  if (target.priceCents <= 0) return { ok: false, reason: "unavailable" };
+
   if (target.availability === "unique") {
     // Reservations this bag already holds on OTHER pieces. Re-adding a piece
     // it already holds only refreshes that hold, so it is not counted.

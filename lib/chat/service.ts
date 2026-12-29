@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { chatMessage, chatSession, piece, settings } from "@/lib/db/schema";
 import { publish, STUDIO_CHANNEL, visitorChannel } from "@/lib/chat/bus";
 import { pushToStudio } from "@/lib/chat/push";
-import { formatPrice } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
 
 /**
  * Live chat: sessions, messages and the availability rule.
@@ -192,7 +192,7 @@ async function pieceCardFor(pieceId: string): Promise<ChatPieceCard | null> {
     name: row.name,
     reference: row.reference,
     material: row.materialLine,
-    price: formatPrice(row.priceCents),
+    price: priceLabel(row.priceCents),
     imageUrl: row.images[0]?.url ?? null,
     sold: row.soldAt !== null,
   };
@@ -419,7 +419,7 @@ export async function searchPiecesForChat(opts: {
     name: row.name,
     reference: row.reference,
     material: row.materialLine,
-    price: formatPrice(row.priceCents),
+    price: priceLabel(row.priceCents),
     imageUrl: row.images[0]?.url ?? null,
     sold: row.soldAt !== null,
   }));

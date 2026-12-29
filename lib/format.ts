@@ -10,6 +10,19 @@ export function formatPrice(cents: number, currency = "USD") {
   }).format(cents / 100);
 }
 
+/**
+ * A piece saved with a price of zero has no public price: it is shown as
+ * "Price on request" and is enquired about, never added to a bag.
+ */
+export function isPriceOnRequest(cents: number) {
+  return cents <= 0;
+}
+
+/** The price as shown to a visitor. */
+export function priceLabel(cents: number, currency = "USD") {
+  return isPriceOnRequest(cents) ? "Price on request" : formatPrice(cents, currency);
+}
+
 /** "Four pieces — each unique" style counts. */
 export function pieceCount(n: number) {
   return `${n} ${n === 1 ? "piece" : "pieces"} available`;

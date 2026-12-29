@@ -6,7 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { addToBag } from "@/app/actions/bag";
 import { cn } from "@/lib/cn";
-import { formatPrice, minutesRemaining } from "@/lib/format";
+import { isPriceOnRequest, minutesRemaining, priceLabel } from "@/lib/format";
 import type { LiveAvailability, PieceDetail } from "@/lib/types";
 
 /**
@@ -128,6 +128,8 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
   }
 
   const soldOut = live?.state === "sold";
+  // No public price: the piece is enquired about, not added to a bag.
+  const onRequest = isPriceOnRequest(piece.priceCents);
   const heldByOther = live?.state === "held-by-other";
   const addLabel = heldByOther
     ? "Currently reserved"
@@ -137,7 +139,7 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {piece.sizes.length > 0 && !soldOut && (
+      {piece.sizes.length > 0 && !soldOut && !onRequest && (
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-6">
             <span className="font-mono text-label uppercase text-ink/64">Size</span>
@@ -180,6 +182,17 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
               in a similar spirit.
             </p>
           </div>
+        ) : onRequest ? (
+          <>
+            <ButtonLink href={`/contact?piece=${piece.slug}`}>
+              Enquire about this piece
+            </ButtonLink>
+            <p className="pt-1 text-body-sm text-ink/68">
+              {piece.availability === "order"
+                ? "Priced on request. Tell the studio the metal, stone and size you have in mind and we will reply with a price."
+                : "Priced on request. Ask the studio about this piece and we will reply with a price."}
+            </p>
+          </>
         ) : held ? (
           /* The way forward, not a disabled button. The reserved state used
              to be a greyed-out label with nowhere to go: the piece was in the
@@ -191,9 +204,11 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
           </Button>
         )}
 
-        <ButtonLink variant="secondary" href={`/contact?piece=${piece.slug}`}>
-          {soldOut ? "Enquire about a commission" : "Request to view in studio"}
-        </ButtonLink>
+        {(soldOut || !onRequest) && (
+          <ButtonLink variant="secondary" href={`/contact?piece=${piece.slug}`}>
+            {soldOut ? "Enquire about a commission" : "Request to view in studio"}
+          </ButtonLink>
+        )}
 
         {error && (
           <p role="alert" className="pt-1 text-[13px] text-error">
@@ -228,10 +243,17 @@ export function BuyColumn({ piece }: { piece: PieceDetail }) {
               {piece.name}
             </span>
             <span className="text-[13px] tracking-[0.06em] text-ink/72">
-              {formatPrice(piece.priceCents)}
+              {priceLabel(piece.priceCents)}
             </span>
           </div>
-          {held ? (
+          {onRequest ? (
+            <ButtonLink
+              href={`/contact?piece=${piece.slug}`}
+              className="shrink-0 px-6 py-4"
+            >
+              Enquire
+            </ButtonLink>
+          ) : held ? (
             <ButtonLink href="/bag" className="shrink-0 px-6 py-4">
               View bag
             </ButtonLink>

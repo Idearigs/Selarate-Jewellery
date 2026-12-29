@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getPieceBySlug } from "@/lib/db/queries/pieces";
-import { formatPrice } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
 import { OG_CONTENT_TYPE, OG_SIZE, renderOgImage } from "@/lib/seo/og";
 
 export const alt = "A piece from the studio";
@@ -23,6 +23,6 @@ export default async function Image({
   return renderOgImage({
     eyebrow: piece.sold ? "Sold — one of one" : piece.tag,
     title: piece.name,
-    meta: `${piece.material} · ${formatPrice(piece.priceCents)}`,
+    meta: `${piece.material} · ${priceLabel(piece.priceCents)}`,
   });
 }

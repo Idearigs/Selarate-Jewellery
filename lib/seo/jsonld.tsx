@@ -27,19 +27,25 @@ export function productJsonLd(piece: PieceDetail, sold: boolean) {
     url: `${SITE}/piece/${piece.slug}`,
     image: piece.images.map((i) => i.url),
     brand: { "@type": "Brand", name: BRAND_NAME },
-    offers: {
-      "@type": "Offer",
-      price: (piece.priceCents / 100).toFixed(2),
-      priceCurrency: "USD",
-      itemCondition: "https://schema.org/NewCondition",
-      availability: sold
-        ? "https://schema.org/SoldOut"
-        : piece.availability === "order"
-          ? "https://schema.org/PreOrder"
-          : "https://schema.org/InStock",
-      url: `${SITE}/piece/${piece.slug}`,
-      seller: { "@type": "Organization", name: BRAND_NAME },
-    },
+    // A piece priced on request has no figure to publish, and an Offer with a
+    // price of 0.00 would tell search engines it is free.
+    ...(piece.priceCents > 0
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: (piece.priceCents / 100).toFixed(2),
+            priceCurrency: "USD",
+            itemCondition: "https://schema.org/NewCondition",
+            availability: sold
+              ? "https://schema.org/SoldOut"
+              : piece.availability === "order"
+                ? "https://schema.org/PreOrder"
+                : "https://schema.org/InStock",
+            url: `${SITE}/piece/${piece.slug}`,
+            seller: { "@type": "Organization", name: BRAND_NAME },
+          },
+        }
+      : {}),
   };
 }
 

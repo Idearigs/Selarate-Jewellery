@@ -89,7 +89,7 @@ export default async function PiecesPage({
             <StatusPill tone={PIECE_TONE[p.status]}>{p.status}</StatusPill>
             <span className="font-mono text-[12px]">{p.stock}</span>
             <span className="text-right font-mono text-[12px]">
-              {formatPrice(p.priceCents)}
+              {p.priceCents > 0 ? formatPrice(p.priceCents) : "On request"}
             </span>
             <span className="text-right font-mono text-[12px] text-ink/60">
               {p.views.toLocaleString("en-US")}

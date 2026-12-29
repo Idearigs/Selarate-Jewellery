@@ -7,7 +7,7 @@ import { PieceDetails } from "@/components/storefront/piece-details";
 import { ProductCard } from "@/components/storefront/product-card";
 import { Reveal } from "@/components/ui/reveal";
 import { getPieceBySlug, listAllSlugs } from "@/lib/db/queries/pieces";
-import { formatPrice } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
 import { JsonLd, breadcrumbJsonLd, productJsonLd } from "@/lib/seo/jsonld";
 
 /**
@@ -40,7 +40,7 @@ export async function generateMetadata({
   if (!piece) return {};
 
   const description =
-    piece.story || `${piece.material}. ${formatPrice(piece.priceCents)}.`;
+    piece.story || `${piece.material}. ${priceLabel(piece.priceCents)}.`;
 
   return {
     title: piece.name,
@@ -137,7 +137,7 @@ export default async function PiecePage({
               {piece.name}
             </h1>
             <p className="text-[20px] tracking-[0.06em]">
-              {formatPrice(piece.priceCents)}
+              {priceLabel(piece.priceCents)}
             </p>
           </div>
 

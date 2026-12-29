@@ -103,7 +103,7 @@ export function PieceEditor({ piece }: { piece: PieceFormValues }) {
             required
           />
           <AdminField
-            label="Price (USD)"
+            label="Price (USD) — 0 shows “Price on request”"
             name="price"
             type="number"
             step="0.01"

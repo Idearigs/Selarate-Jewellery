@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PlaceholderImage } from "@/components/ui/placeholder-image";
-import { formatPrice } from "@/lib/format";
+import { priceLabel } from "@/lib/format";
 import type { PieceCard } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -72,7 +72,7 @@ export function ProductCard({
         </h3>
         <p className="text-[13px] tracking-[0.04em] text-ink/68">{piece.material}</p>
         <p className="pt-1 text-[14px] tracking-[0.06em]">
-          {formatPrice(piece.priceCents)}
+          {priceLabel(piece.priceCents)}
         </p>
       </div>
     </Link>
