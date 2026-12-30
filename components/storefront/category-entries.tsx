@@ -17,18 +17,18 @@ import type { Category } from "@/lib/types";
  */
 
 /**
- * Stand-in photography. These want a dedicated pair shot on one ground with the
- * piece small in frame; until then these are the two brightest images to hand,
- * which is what the airy composition needs. See public/photography/CREDITS.md.
+ * One of the studio's own pieces for each entrance: a titanium pair for One of
+ * a Kind, a ring design for Limited Editions. The renders already have what
+ * this section wants — the piece small on an empty ground.
  */
 const IMAGES: Record<Category, { src: string; alt: string }> = {
   ooak: {
-    src: "/photography/ember-band-1.jpg",
-    alt: "A gold band set with warm orange stones, photographed against a pale ground.",
+    src: "/photography/pieces/titanium-oval-earrings-1.jpg",
+    alt: "Pair of oval drop earrings in fluted pink titanium with a pink oval centre stone, on gold-coloured hooks.",
   },
   fine: {
-    src: "/photography/meridian-cuff-1.jpg",
-    alt: "A banded gold cuff standing upright on a pale surface.",
+    src: "/photography/pieces/sapphire-cushion-ring-1.jpg",
+    alt: "Sapphire Cushion Ring in white gold with a blue centre stone, three-quarter view.",
   },
 };
 
@@ -59,7 +59,9 @@ export function CategoryEntries() {
                    1500px tall on a wide monitor, which reads as a banner rather
                    than a composed plate — the air around the piece is the
                    point, and air only exists if the image stops growing. */
-                className="w-full max-w-[320px] md:max-w-[380px] xl:max-w-[440px]"
+                /* The same faint tile as the product cards: the renders sit on
+                   the page colour, so without it the frame has no edge. */
+                className="w-full max-w-[320px] after:pointer-events-none after:absolute after:inset-0 after:bg-[#fcfbf8] after:mix-blend-multiply md:max-w-[380px] xl:max-w-[440px]"
               />
 
               <div className="flex max-w-[420px] flex-col items-center gap-4 text-center">
