@@ -69,14 +69,8 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        {/* A hairline draws in under the name on hover and keyboard focus.
-            Most pieces have a single photograph, so the crossfade above never
-            fired and the card gave no sign of being a link at all. Still no
-            zoom, lift or shadow. */}
         <h3 className="font-display text-[16px] leading-[1.3] md:text-piece">
-          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-300 ease-[var(--ease-reveal)] group-hover:bg-[length:100%_1px] group-focus-visible:bg-[length:100%_1px]">
-            {piece.name}
-          </span>
+          {piece.name}
         </h3>
         <p className="text-[12px] tracking-[0.04em] text-ink/68 md:text-[13px]">{piece.material}</p>
         {/* Only a real figure. "Price on request" under every card in a row
