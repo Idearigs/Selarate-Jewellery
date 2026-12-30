@@ -29,10 +29,11 @@ export function ProductCard({
     <Link href={`/piece/${piece.slug}`} className="group flex flex-col gap-4">
       {/* The tile. Photographs are cut onto the page colour, so without this
           a card had no edge and its text floated loose on the page. The
-          overlay multiplies the page colour over the photograph, which takes
-          its ground one step darker than the page — whichever of the two
+          overlay multiplies a near-white over the photograph, which takes
+          its ground half a step darker than the page — enough for an edge,
+          not enough to read as a coloured box — whichever of the two
           photographs is showing. */}
-      <div className="relative aspect-[4/5] overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:bg-paper after:mix-blend-multiply">
+      <div className="relative aspect-[4/5] overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:bg-[#fcfbf8] after:mix-blend-multiply">
         <PlaceholderImage
           src={primary?.url}
           alt={primary?.alt ?? piece.name}
