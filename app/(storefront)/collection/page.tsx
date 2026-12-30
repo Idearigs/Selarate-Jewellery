@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { CategoryTab, ChipLink } from "@/components/ui/chip";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -22,6 +23,18 @@ export const revalidate = 3600;
 /* Shared with the homepage entry section — the blurb is also this page's meta
    description, so two copies drifting would be an SEO defect. */
 const COPY = CATEGORIES;
+
+/** The wide plate at the top of each category, made from its own pieces. */
+const BANNERS: Record<Category, { src: string; alt: string }> = {
+  ooak: {
+    src: "/photography/banners/one-of-a-kind.jpg",
+    alt: "Three titanium pieces: green lily drop earrings, pink oval earrings and a blue wave ring.",
+  },
+  fine: {
+    src: "/photography/banners/limited-editions.jpg",
+    alt: "Three ring designs: a twist band in yellow gold, a cushion ring in white gold and a band ring in rose gold.",
+  },
+};
 
 type Search = { category?: string; filter?: string; sort?: string };
 
@@ -87,19 +100,32 @@ export default async function CollectionPage({
         ])}
       />
 
-      {/* Title block. One column: the name, then one short paragraph. The
-          breadcrumb and the piece count that used to sit here said nothing the
-          tabs below do not already say. */}
-      <section className="page-x flex flex-col gap-4 pb-9 pt-10 xl:gap-5 xl:pb-12 xl:pt-16">
-        <h1 className="text-title-m xl:text-[44px] xl:leading-[1.08]">
-          {copy.title}
-        </h1>
-        <p className="max-w-[560px] text-body text-ink/72">{copy.blurb}</p>
+      {/* Banner: the category's name and one line on the left, a few of its
+          own pieces on the right. The picture is a wide plate composed on the
+          band's colour, so it fills the band edge to edge with no seam. On a
+          phone the words sit above it and the picture is cut to the pieces. */}
+      <section className="relative bg-paper-alt">
+        <div className="page-x flex flex-col gap-3 pb-2 pt-10 lg:absolute lg:inset-y-0 lg:left-0 lg:z-10 lg:w-[42%] lg:justify-center lg:gap-4 lg:py-0">
+          <h1 className="text-title-m xl:text-[44px] xl:leading-[1.08]">
+            {copy.title}
+          </h1>
+          <p className="max-w-[440px] text-body text-ink/72">{copy.blurb}</p>
+        </div>
+        <div className="relative h-[230px] lg:aspect-[15/4] lg:h-auto">
+          <Image
+            src={BANNERS[state.category].src}
+            alt={BANNERS[state.category].alt}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[78%_50%] lg:object-center"
+          />
+        </div>
       </section>
 
       {/* One toolbar on one rule: the two categories on the left, and on the
           right only the filters that would actually show something. */}
-      <div className="page-x border-b border-ink/12">
+      <div className="page-x border-b border-ink/12 pt-2 md:pt-4">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between md:gap-10">
           <div
             role="tablist"
