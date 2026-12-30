@@ -153,7 +153,7 @@ export default async function CollectionPage({
           document outline for screen-reader users navigating by heading. */}
       <section
         aria-labelledby="pieces-heading"
-        className="page-x grid grid-cols-2 gap-x-4 gap-y-10 pb-16 pt-8 md:grid-cols-3 md:gap-x-6 md:gap-y-12 xl:grid-cols-4 xl:pb-26 xl:pt-10"
+        className="page-x grid grid-cols-2 gap-x-4 gap-y-10 pb-16 pt-8 md:grid-cols-3 md:gap-x-8 md:gap-y-14 xl:pb-26 xl:pt-10"
       >
         <h2 id="pieces-heading" className="sr-only">
           {copy.title} &mdash; {pieces.length}{" "}
@@ -165,8 +165,8 @@ export default async function CollectionPage({
             piece={p}
             showTag
             index={i}
-            priority={i < 4}
-            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            priority={i < 3}
+            sizes="(min-width: 768px) 33vw, 50vw"
           />
         ))}
         {pieces.length === 0 && (

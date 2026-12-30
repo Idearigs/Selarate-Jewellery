@@ -4,7 +4,7 @@ import type { PieceCard } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 /**
- * Product card, 4:5.
+ * Product card, square.
  *
  * Hover crossfades to the second photograph over 500ms. No zoom, no lift, no
  * shadow — the handoff is explicit about this. When a piece has only one
@@ -39,7 +39,10 @@ export function ProductCard({
     >
       {/* No tile and no frame: the photograph is cut onto the page colour, so
           the piece simply sits on the page with its name centred beneath. */}
-      <div className="relative aspect-[4/5] overflow-hidden">
+      {/* Square, cut from the middle of the 4:5 photograph. Three across at
+          4:5 made a row taller than the screen; square keeps the piece large
+          and still lets a whole row, with its names, fit in view. */}
+      <div className="relative aspect-square overflow-hidden">
         {/* The piece comes a little closer on hover — 3%, slowly. */}
         <div className="absolute inset-0 transition-transform duration-700 ease-[var(--ease-reveal)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
         <PlaceholderImage
