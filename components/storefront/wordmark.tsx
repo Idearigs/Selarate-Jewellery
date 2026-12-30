@@ -24,7 +24,7 @@ export function Wordmark({
       className={cn(
         "font-display uppercase",
         "text-[17px] tracking-[0.28em] pl-[0.28em]",
-        "xl:text-[27px] xl:tracking-[0.34em] xl:pl-[0.34em]",
+        "xl:text-[22px] xl:tracking-[0.32em] xl:pl-[0.32em]",
         className,
       )}
     >

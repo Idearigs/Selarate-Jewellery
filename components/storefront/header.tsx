@@ -84,11 +84,14 @@ export function Header() {
           44px minimum touch target, so the padding was stacking on top of that
           and giving the phone an 84px header — a quarter of the fold spent on
           navigation. The touch targets themselves are untouched. */}
-      <div className="page-x flex items-center justify-between py-3 xl:py-6.5">
+      {/* Three columns, the outer two equal, so the wordmark sits on the
+          true centre of the page. As a flex row it sat wherever the two
+          unequal groups of links left it — about 70px right of centre. */}
+      <div className="page-x grid grid-cols-[1fr_auto_1fr] items-center py-2 xl:py-[15px]">
         {/* Mobile: text menu button */}
         <button
           type="button"
-          className="min-h-11 text-nav uppercase xl:hidden"
+          className="min-h-11 justify-self-start text-nav uppercase xl:hidden"
           aria-expanded={menuOpen}
           aria-controls="mobile-drawer"
           onClick={() => setMenuOpen((o) => !o)}
@@ -108,7 +111,7 @@ export function Header() {
         <Wordmark />
 
         {/* Desktop: right nav */}
-        <nav className="hidden gap-[30px] xl:flex" aria-label="Account and bag">
+        <nav className="hidden justify-self-end gap-[30px] xl:flex" aria-label="Account and bag">
           {UTILITY_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className={navLink}>
               {l.label}
@@ -123,7 +126,7 @@ export function Header() {
         </nav>
 
         {/* Mobile: bag */}
-        <Link href="/bag" className="min-h-11 content-center text-nav uppercase xl:hidden">
+        <Link href="/bag" className="min-h-11 content-center justify-self-end text-nav uppercase xl:hidden">
           Bag{" "}
           <span className={bagCount > 0 ? "font-medium text-ink" : undefined}>
             {bagCount}

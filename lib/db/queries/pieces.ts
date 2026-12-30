@@ -110,7 +110,12 @@ export async function listPieces(opts: {
           : undefined,
       ),
     )
-    .orderBy(opts.ascending ? asc(piece.priceCents) : desc(piece.priceCents));
+    // The studio's own order breaks ties — and decides everything when the
+    // pieces are priced on request and so all share a price of zero.
+    .orderBy(
+      opts.ascending ? asc(piece.priceCents) : desc(piece.priceCents),
+      asc(piece.sortIndex),
+    );
 
   const images = await cardImagesFor(db, rows.map((r) => r.piece.id));
   return rows.map((r) =>
