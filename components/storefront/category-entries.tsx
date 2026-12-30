@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PlaceholderImage } from "@/components/ui/placeholder-image";
 import { UnderlineLink } from "@/components/ui/button";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
@@ -49,22 +50,38 @@ export function CategoryEntries() {
                   photography itself — the piece small on an empty ground — so
                   this is the shot-list instruction, not something the layout
                   can fake. Until those exist, the frame simply fills. */}
-              <PlaceholderImage
-                src={image.src}
-                alt={image.alt}
-                label={`${copy.title.toUpperCase()} — 3:4`}
-                ratio="editorial"
-                sizes="(min-width: 1280px) 440px, (min-width: 768px) 380px, 90vw"
-                /* Capped, not fluid. Left to fill a half-column this becomes
-                   1500px tall on a wide monitor, which reads as a banner rather
-                   than a composed plate — the air around the piece is the
-                   point, and air only exists if the image stops growing. */
-                className="w-full max-w-[320px] md:max-w-[380px] xl:max-w-[440px]"
-              />
+              {/* The picture is the obvious thing to click, so it is a link
+                  too — it used to be only the small line of text below. Kept
+                  out of the tab order: the heading link just under it goes to
+                  the same place and reads better aloud. */}
+              <Link
+                href={copy.href}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="group block w-full max-w-[320px] overflow-hidden md:max-w-[380px] xl:max-w-[440px]"
+              >
+                <PlaceholderImage
+                  src={image.src}
+                  alt={image.alt}
+                  label={`${copy.title.toUpperCase()} — 3:4`}
+                  ratio="editorial"
+                  sizes="(min-width: 1280px) 440px, (min-width: 768px) 380px, 90vw"
+                  /* Capped, not fluid. Left to fill a half-column this becomes
+                     1500px tall on a wide monitor, which reads as a banner rather
+                     than a composed plate — the air around the piece is the
+                     point, and air only exists if the image stops growing. */
+                  className="w-full transition-transform duration-700 ease-[var(--ease-reveal)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                />
+              </Link>
 
               <div className="flex max-w-[420px] flex-col items-center gap-4 text-center">
                 <h3 className="font-display text-[28px] leading-[1.15] xl:text-[32px]">
-                  {copy.title}
+                  <Link
+                    href={copy.href}
+                    className="transition-opacity duration-300 hover:opacity-70"
+                  >
+                    {copy.title}
+                  </Link>
                 </h3>
                 <p className="text-body-sm leading-[1.7] text-ink/72">
                   {copy.teaser}
