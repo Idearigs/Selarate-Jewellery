@@ -102,9 +102,10 @@ export default async function CollectionPage({
 
       {/* Banner: the category's name and one line on the left, a few of its
           own pieces on the right. The picture is a wide plate composed on the
-          band's colour, so it fills the band edge to edge with no seam. On a
+          page's own colour, so it runs into the page below with no edge and
+          the header keeps its contrast above it. On a
           phone the words sit above it and the picture is cut to the pieces. */}
-      <section className="relative bg-paper-alt">
+      <section key={state.category} className="page-in relative">
         <div className="page-x flex flex-col gap-3 pb-2 pt-10 lg:absolute lg:inset-y-0 lg:left-0 lg:z-10 lg:w-[42%] lg:justify-center lg:gap-4 lg:py-0">
           <h1 className="text-title-m xl:text-[44px] xl:leading-[1.08]">
             {copy.title}
@@ -126,11 +127,11 @@ export default async function CollectionPage({
       {/* One toolbar on one rule: the two categories on the left, and on the
           right only the filters that would actually show something. */}
       <div className="page-x border-b border-ink/12 pt-2 md:pt-4">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between md:gap-10">
+        <div className="relative flex flex-col md:items-center">
           <div
             role="tablist"
             aria-label="Categories"
-            className="scrollbar-none -mx-5 flex justify-center overflow-x-auto px-5 md:mx-0 md:justify-start md:overflow-visible md:px-0"
+            className="scrollbar-none -mx-5 flex justify-center overflow-x-auto px-5 md:mx-0 md:overflow-visible md:px-0"
           >
             <CategoryTab
               active={state.category === "ooak"}
@@ -147,7 +148,7 @@ export default async function CollectionPage({
           </div>
 
           {(filters.length > 0 || sortable) && (
-            <div className="scrollbar-none -mx-5 flex items-center gap-6 overflow-x-auto px-5 py-4 md:mx-0 md:gap-7 md:overflow-visible md:px-0 md:py-0 md:pb-[18px]">
+            <div className="scrollbar-none -mx-5 flex items-center gap-6 overflow-x-auto px-5 py-4 md:absolute md:bottom-0 md:right-0 md:mx-0 md:gap-7 md:overflow-visible md:px-0 md:py-0 md:pb-[14px]">
               {filters.map((f) => (
                 <ChipLink
                   key={f}
@@ -178,6 +179,9 @@ export default async function CollectionPage({
           the grid, but product names are h3, and jumping h1 → h3 breaks the
           document outline for screen-reader users navigating by heading. */}
       <section
+        /* Re-mounted when the category or filter changes, so the cards rise
+           in again for the new set instead of swapping in place. */
+        key={`${state.category}-${state.filter}`}
         aria-labelledby="pieces-heading"
         className="page-x grid grid-cols-2 gap-x-4 gap-y-10 pb-16 pt-8 md:grid-cols-3 md:gap-x-8 md:gap-y-14 xl:pb-26 xl:pt-10"
       >

@@ -110,10 +110,22 @@ export function CategoryTab({
            different heights with the underline cutting through the wrap. The
            row scrolls sideways instead — the labels are fixed and short, and a
            wrapped tab reads as a layout fault where a scrolled one does not. */
-        "-mb-px shrink-0 whitespace-nowrap border-b pb-3.5 text-[13px] uppercase tracking-[0.18em]",
+        "relative -mb-px shrink-0 whitespace-nowrap pb-3.5 text-[13px] uppercase tracking-[0.18em]",
         "px-4 sm:px-8",
-        active ? "border-ink text-ink" : "border-transparent text-ink/68 hover:text-ink",
+        "transition-colors duration-300",
+        /* The indicator is drawn, not a border, so it can move: it grows out
+           from the centre under the tab being opened while the other one
+           closes. The two tabs stay mounted across the switch, which is what
+           lets the change animate. */
+        "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-center after:bg-ink",
+        "after:transition-transform after:duration-500 after:ease-[var(--ease-reveal)] motion-reduce:after:transition-none",
+        active
+          ? "text-ink after:scale-x-100"
+          : "text-ink/68 after:scale-x-0 hover:text-ink",
       )}
+      /* Stay where the visitor is: only the pieces below change, so jumping
+         back to the top of the page on every switch would be a jolt. */
+      scroll={false}
     >
       {children}
     </Link>
