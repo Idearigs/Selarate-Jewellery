@@ -59,7 +59,7 @@ export default async function InstallPage() {
     type: "svg",
     margin: 1,
     errorCorrectionLevel: "M",
-    color: { dark: "#17140F", light: "#F5F2EC" },
+    color: { dark: "#17140F", light: "#FBFAF8" },
   });
 
   return (

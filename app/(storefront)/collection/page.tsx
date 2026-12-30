@@ -164,6 +164,7 @@ export default async function CollectionPage({
             key={p.slug}
             piece={p}
             showTag
+            index={i}
             priority={i < 4}
             sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
           />

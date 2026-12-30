@@ -73,7 +73,7 @@ export async function sendMail(mail: Mail) {
 
 /** `title` is escaped; `body` is trusted markup built by the callers below. */
 const shell = (title: string, body: string) => `
-<div style="background:#F5F2EC;padding:40px 24px;font-family:Georgia,serif;color:#17140F">
+<div style="background:#FBFAF8;padding:40px 24px;font-family:Georgia,serif;color:#17140F">
   <div style="max-width:520px;margin:0 auto">
     <div style="font-size:15px;letter-spacing:0.28em;text-transform:uppercase;padding-left:0.28em">${escapeHtml(BRAND_NAME)}</div>
     <h1 style="font-size:28px;font-weight:400;line-height:1.2;margin:32px 0 0">${escapeHtml(title)}</h1>

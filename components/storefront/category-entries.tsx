@@ -59,9 +59,7 @@ export function CategoryEntries() {
                    1500px tall on a wide monitor, which reads as a banner rather
                    than a composed plate — the air around the piece is the
                    point, and air only exists if the image stops growing. */
-                /* The same faint tile as the product cards: the renders sit on
-                   the page colour, so without it the frame has no edge. */
-                className="w-full max-w-[320px] after:pointer-events-none after:absolute after:inset-0 after:bg-[#fcfbf8] after:mix-blend-multiply md:max-w-[380px] xl:max-w-[440px]"
+                className="w-full max-w-[320px] md:max-w-[380px] xl:max-w-[440px]"
               />
 
               <div className="flex max-w-[420px] flex-col items-center gap-4 text-center">

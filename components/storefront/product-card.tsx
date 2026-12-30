@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PlaceholderImage } from "@/components/ui/placeholder-image";
-import { isPriceOnRequest, priceLabel } from "@/lib/format";
 import type { PieceCard } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -15,6 +14,7 @@ export function ProductCard({
   piece,
   showTag = false,
   priority = false,
+  index,
   sizes = "(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw",
 }: {
   piece: PieceCard;
@@ -22,18 +22,26 @@ export function ProductCard({
   showTag?: boolean;
   priority?: boolean;
   sizes?: string;
+  /** Place in a grid. When given, the card fades up a beat after the last. */
+  index?: number;
 }) {
   const [primary, secondary] = piece.images;
 
   return (
-    <Link href={`/piece/${piece.slug}`} className="group flex flex-col gap-4">
-      {/* The tile. Photographs are cut onto the page colour, so without this
-          a card had no edge and its text floated loose on the page. The
-          overlay multiplies a near-white over the photograph, which takes
-          its ground half a step darker than the page — enough for an edge,
-          not enough to read as a coloured box — whichever of the two
-          photographs is showing. */}
-      <div className="relative aspect-[4/5] overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:bg-[#fcfbf8] after:mix-blend-multiply">
+    <Link
+      href={`/piece/${piece.slug}`}
+      className={cn("group flex flex-col gap-2", index !== undefined && "rise-in")}
+      style={
+        index !== undefined
+          ? ({ "--i": Math.min(index, 7) } as React.CSSProperties)
+          : undefined
+      }
+    >
+      {/* No tile and no frame: the photograph is cut onto the page colour, so
+          the piece simply sits on the page with its name centred beneath. */}
+      <div className="relative aspect-[4/5] overflow-hidden">
+        {/* The piece comes a little closer on hover — 3%, slowly. */}
+        <div className="absolute inset-0 transition-transform duration-700 ease-[var(--ease-reveal)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
         <PlaceholderImage
           src={primary?.url}
           alt={primary?.alt ?? piece.name}
@@ -59,6 +67,8 @@ export function ProductCard({
           />
         )}
 
+        </div>
+
         {/* Only a tag that tells this card apart. "Made to order" and "One
             of one" are true of every card in their category and were noise. */}
         {showTag && piece.tag === "Reserved" && (
@@ -68,18 +78,11 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <h3 className="font-display text-[16px] leading-[1.3] md:text-piece">
+      {/* The name and nothing else. Material and price are on the product page. */}
+      <div className="text-center">
+        <h3 className="font-display text-[16px] leading-[1.3] transition-opacity duration-300 group-hover:opacity-70 md:text-piece">
           {piece.name}
         </h3>
-        <p className="text-[12px] tracking-[0.04em] text-ink/68 md:text-[13px]">{piece.material}</p>
-        {/* Only a real figure. "Price on request" under every card in a row
-            was the same line repeated; the product page says it once. */}
-        {!isPriceOnRequest(piece.priceCents) && (
-          <p className="pt-1 text-[14px] tracking-[0.06em]">
-            {priceLabel(piece.priceCents)}
-          </p>
-        )}
       </div>
     </Link>
   );

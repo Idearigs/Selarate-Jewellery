@@ -10,11 +10,11 @@
      Only four storefront colors exist. Every tint is an *alpha of ink*, never a
      gray — use Tailwind's opacity modifier: text-ink/64, border-ink/12.
      There is deliberately NO accent color on this direction. */
-  --color-paper: #f5f2ec;
-  --color-paper-alt: #ebe6dc;
+  --color-paper: #fbfaf8;
+  --color-paper-alt: #f3f1ec;
   /* The header bar only. One step darker than paper-alt, so the bar reads as
      its own band and does not blend into the page below it. */
-  --color-paper-nav: #e1dbcd;
+  --color-paper-nav: #ebe8e1;
   --color-ink: #17140f;
   /* The counterpart to ink: what text becomes on an ink surface. Already the
      admin sidebar colour and the flipped focus ring below, both of which held
@@ -218,6 +218,39 @@
     transform: none;
   }
 
+  /* A page arriving: a short fade, no movement. Applied by the storefront
+     template, which re-mounts on every navigation. */
+  .page-in {
+    animation: page-in 450ms ease-out both;
+  }
+
+  /* Product cards arriving in a grid: fade + 10px rise, each a beat after the
+     one before it (--i is its place in the grid, capped by the caller). */
+  .rise-in {
+    animation: rise-in 700ms var(--ease-reveal) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   /* Mobile navigation drawer.
 
      max-height animated to a height the header MEASURES (--drawer-h) rather
@@ -260,6 +293,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-in,
+  .rise-in {
+    animation: none;
+  }
+
   .reveal {
     transform: none;
     transition: opacity 200ms linear;

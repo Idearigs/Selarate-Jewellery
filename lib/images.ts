@@ -76,7 +76,7 @@ export async function prepareImage(input: Buffer): Promise<PreparedImage> {
       })
       // A cut-out PNG has no ground of its own; give it the page's paper
       // rather than the black a JPEG would otherwise fill it with.
-      .flatten({ background: "#f5f2ec" })
+      .flatten({ background: "#fbfaf8" })
       .toColourspace("srgb")
       .jpeg({ quality: 90, mozjpeg: true })
       .toBuffer({ resolveWithObject: true });

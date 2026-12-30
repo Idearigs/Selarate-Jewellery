@@ -26,7 +26,7 @@ export function GET() {
       scope: "/admin",
       display: "standalone",
       orientation: "portrait",
-      background_color: "#F5F2EC",
+      background_color: "#FBFAF8",
       theme_color: "#17140F",
       icons: [
         { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

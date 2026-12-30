@@ -70,7 +70,7 @@ describe("prepareImage", () => {
     expect(meta.format).toBe("jpeg");
 
     const { data } = await sharp(out.data).raw().toBuffer({ resolveWithObject: true });
-    // Paper is #f5f2ec; allow for JPEG rounding.
+    // Paper is #fbfaf8; allow for JPEG rounding.
     expect(data[0]).toBeGreaterThan(235);
     expect(data[2]).toBeGreaterThan(225);
   });

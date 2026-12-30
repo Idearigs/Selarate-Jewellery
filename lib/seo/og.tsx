@@ -15,7 +15,7 @@ import { BRAND_NAME } from "@/lib/brand";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-const PAPER = "#F5F2EC";
+const PAPER = "#FBFAF8";
 const INK = "#17140F";
 
 let fontCache: Buffer | null = null;

@@ -41,7 +41,7 @@ self.addEventListener("fetch", (event) => {
           `<!doctype html><meta charset="utf-8">
            <meta name="viewport" content="width=device-width,initial-scale=1">
            <title>Offline</title>
-           <body style="margin:0;background:#F5F2EC;color:#17140F;
+           <body style="margin:0;background:#FBFAF8;color:#17140F;
                         font-family:Georgia,serif;display:flex;height:100vh;
                         align-items:center;justify-content:center;text-align:center">
              <div style="max-width:22rem;padding:2rem">
